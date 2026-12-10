@@ -41,7 +41,7 @@ func newDoctorCmd(a *app) *cobra.Command {
 				doctor.ConfigCheck(cfg),
 				doctor.PostgresCheck(pool, connErr),
 				doctor.OllamaCheck(cfg.Ollama, client),
-				doctor.ClaudeCLICheck(),
+				doctor.ExtractorCheck(cfg.Extractor),
 				doctor.DaemonCheck(cfg.Listen, client),
 				doctor.ClaudeIntegrationCheck(home, "http://"+cfg.Listen+"/mcp"),
 				doctor.LaunchdCheck(home, launchdLoaded),

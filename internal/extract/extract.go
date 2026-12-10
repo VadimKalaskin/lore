@@ -1,6 +1,7 @@
 // Package extract turns a redacted source (document or condensed session
 // transcript) into knowledge drafts with confidence and verbatim evidence.
-// The default implementation runs `claude -p`.
+// The default implementation runs `claude -p`; OpenAI-compatible and
+// Anthropic HTTP APIs are supported as well (see New).
 package extract
 
 import (
@@ -91,6 +92,14 @@ func Prompt(in Input) string {
 func Schema() string {
 	rest := promptFile[strings.Index(promptFile, "<!-- schema -->"):]
 	return strings.TrimSpace(between(rest, "```json", "```"))
+}
+
+// SystemPrompt is Prompt(in) plus an explicit JSON-output instruction with
+// the schema, for API providers that cannot enforce the schema themselves.
+// The source text goes into the user message (see sourceBlock).
+func SystemPrompt(in Input) string {
+	return Prompt(in) + "\n\nRespond with a single JSON object only: no prose, no markdown code fences. " +
+		"It must validate against this JSON Schema:\n" + Schema()
 }
 
 func between(s, start, end string) string {
