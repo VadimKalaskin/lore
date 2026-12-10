@@ -1,0 +1,47 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report vulnerabilities privately through
+[GitHub Security Advisories](https://github.com/VadimKalaskin/lore/security/advisories/new).
+Don't open a public issue. This is a personal project: I'll do my best to respond, but there is no SLA.
+
+Only the latest release is supported.
+
+## Threat model
+
+lore is a **single-user, local** tool. The knowledge base may contain sensitive engineering context, so the
+defaults are deliberately strict.
+
+**What lore protects against**
+
+- **Network exposure.** The daemon listens on loopback only (`127.0.0.1:7777`). The config loader rejects
+  non-loopback listen addresses.
+- **DNS rebinding and cross-site requests from the browser.** Every path (`/mcp`, `/api/v1/*`, UI) rejects
+  requests whose `Host` or `Origin` header is not a loopback address with `403`. Writes require
+  `Content-Type: application/json`, request bodies are size-limited and unknown fields are rejected.
+- **Secrets leaking into the knowledge base.** Everything ingested from files, git or session transcripts goes
+  through redaction (tokens, keys, passwords, connection strings) and a file denylist (`.env*`, `*.pem`,
+  `*.key`, `id_rsa*`, service-account JSON, configurable). Session transcripts themselves are never stored:
+  only their URI, hash and the extracted drafts.
+- **LLM hallucinations becoming "facts".** Extracted items are drafts with a verbatim quote and become active
+  only after human review.
+
+**What lore does not protect against**
+
+- **Other local processes and users on the same machine.** There is no authentication: anything that can reach
+  `127.0.0.1:7777` can read and write the knowledge base. Don't run lore on shared hosts.
+- **Tunnels and port forwarding.** Exposing the port through ngrok, SSH forwarding or a reverse proxy removes
+  the loopback protection. Don't do it.
+- **Third-party LLM providers.** With the `openai` or `anthropic` extractor, redacted document and session text
+  is sent to that provider. Use `claude_cli` with your own subscription, or a local OpenAI-compatible server
+  (Ollama, LM Studio), if that's not acceptable.
+- **The database container.** The bundled Docker Compose file uses a fixed local password and publishes
+  PostgreSQL on `127.0.0.1` only. Change it if your machine is reachable by others.
+
+## Hardening tips
+
+- Keep `listen` on `127.0.0.1`.
+- Extend `secrets_denylist` in `~/.config/lore/config.yaml` for your own secret file patterns.
+- Review drafts before approving them: the quote shows exactly what the model saw.
+- Back up with `lore backup`. The dumps contain your whole knowledge base, so store them accordingly.
