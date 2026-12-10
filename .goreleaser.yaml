@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# Release: push a vX.Y.Z tag; .github/workflows/release.yml runs goreleaser.
+# Local dry run: goreleaser release --snapshot --clean --skip=publish
+version: 2
+
+project_name: lore
+
+before:
+  hooks:
+    - go mod download
+    # The UI is embedded into the binary (web/embed.go), so build it first.
+    - make web
+
+builds:
+  - id: lore
+    main: ./cmd/lore
+    binary: lore
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: lore
+    ids: [lore]
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  use: git
+  filters:
+    exclude:
+      - "^docs?(\\(.*\\))?:"
+      - "^test(\\(.*\\))?:"
+      - "^chore(\\(.*\\))?:"
+      - "^style(\\(.*\\))?:"
+      - "^Merge "
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Performance
+      regexp: '^.*?perf(\(.+\))??!?:.+$'
+      order: 2
+    - title: Build, CI and packaging
+      regexp: '^.*?(build|ci)(\(.+\))??!?:.+$'
+      order: 3
+    - title: Other changes
+      order: 999
+
+release:
+  github:
+    owner: VadimKalaskin
+    name: lore
+  prerelease: auto
+
+# Homebrew: GoReleaser v2.10+ deprecates `brews` (formulas) in favour of
+# casks; the cask installs the prebuilt binary.
+homebrew_casks:
+  - name: lore
+    ids: [lore]
+    binaries: [lore]
+    homepage: https://github.com/VadimKalaskin/lore
+    description: Personal knowledge graph for coding agents (MCP) and humans (web UI)
+    license: MIT
+    repository:
+      owner: VadimKalaskin
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
+    # Tags like v1.0.0-rc1 are not pushed to the tap.
+    skip_upload: auto
+    caveats: |
+      lore needs PostgreSQL 17 with pgvector. The quickest way is Docker:
+        curl -fsSLO https://raw.githubusercontent.com/VadimKalaskin/lore/main/deploy/docker-compose.yml
+        docker compose -f docker-compose.yml up -d
+        lore migrate && lore install
+      Embeddings (optional) need Ollama with bge-m3: ollama pull bge-m3
+      Docs: https://github.com/VadimKalaskin/lore#readme
+    # The binary is not signed/notarized; drop the quarantine bit so macOS
+    # runs it.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/lore"]
+          end
