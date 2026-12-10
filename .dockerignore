@@ -1,0 +1,19 @@
+# Keep the build context small and reproducible: the image builds the UI
+# and the binary from source.
+.git
+.github
+.claude
+.idea
+.vscode
+bin
+dist
+eval
+docs
+web/node_modules
+web/dist
+**/*.test
+**/*.out
+**/.DS_Store
+.env*
+*.dump
+config.local.yaml
