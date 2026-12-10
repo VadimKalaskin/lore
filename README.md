@@ -74,6 +74,24 @@ backup: { dir: ~/lore-backups, container: lore-postgres, keep: 14 }
 
 `$LORE_DATABASE_URL` and `$LORE_LISTEN` override the corresponding keys.
 
+### Extractor
+
+`extractor.type` selects the LLM that turns sources into review drafts: `claude_cli` (default, runs
+`claude -p`), `openai` (any OpenAI-compatible Chat Completions endpoint), `anthropic` (Messages API) or
+`noop`. API keys are read from an environment variable (`api_key_env`), never from the config file;
+`model` is required for `openai` and `anthropic`.
+
+```yaml
+# OpenAI (key in $OPENAI_API_KEY)
+extractor: { type: openai, model: gpt-4.1-mini }
+# Ollama / LM Studio via the OpenAI-compatible API: no key needed on loopback
+extractor: { type: openai, model: qwen2.5:14b, base_url: http://127.0.0.1:11434/v1 }
+# Anthropic (key in $ANTHROPIC_API_KEY)
+extractor: { type: anthropic, model: claude-sonnet-4-5 }
+```
+
+See [docs/extractors.md](docs/extractors.md) for all options.
+
 ## Usage
 
 ```bash

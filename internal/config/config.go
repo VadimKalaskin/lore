@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -67,16 +68,90 @@ type OllamaConfig struct {
 	Model string `yaml:"model"`
 }
 
+// Extractor types.
+const (
+	ExtractorClaudeCLI = "claude_cli"
+	ExtractorOpenAI    = "openai"
+	ExtractorAnthropic = "anthropic"
+	ExtractorNoop      = "noop"
+)
+
+// Provider defaults of the API-based extractors.
+const (
+	DefaultOpenAIBaseURL    = "https://api.openai.com/v1"
+	DefaultAnthropicBaseURL = "https://api.anthropic.com"
+	DefaultOpenAIKeyEnv     = "OPENAI_API_KEY"
+	DefaultAnthropicKeyEnv  = "ANTHROPIC_API_KEY"
+)
+
 // ExtractorConfig configures the LLM extractor (phase P4).
 type ExtractorConfig struct {
+	// Type is claude_cli (default), openai (any OpenAI-compatible Chat
+	// Completions endpoint), anthropic (Messages API) or noop.
 	Type            string `yaml:"type"`
 	MinSessionTurns int    `yaml:"min_session_turns"`
 	DailyLimit      int    `yaml:"daily_limit"`
-	// Model is passed to `claude -p --model`; empty uses the Claude Code default.
+	// Model is passed to `claude -p --model` (empty uses the Claude Code
+	// default); for openai and anthropic it is required.
 	Model string `yaml:"model"`
-	// Timeout bounds one `claude -p` run, e.g. "15m". Long sessions need
+	// Timeout bounds one extraction run, e.g. "15m". Long sessions need
 	// several minutes; zero or negative falls back to the extractor default.
 	Timeout time.Duration `yaml:"timeout"`
+	// BaseURL of the API for openai/anthropic; empty uses the provider
+	// default (DefaultOpenAIBaseURL, DefaultAnthropicBaseURL).
+	BaseURL string `yaml:"base_url"`
+	// APIKeyEnv names the environment variable holding the API key; empty
+	// uses OPENAI_API_KEY or ANTHROPIC_API_KEY. The key itself is never
+	// stored in the config file.
+	APIKeyEnv string `yaml:"api_key_env"`
+}
+
+// IsAPI reports whether the extractor calls an HTTP API (openai, anthropic).
+func (e ExtractorConfig) IsAPI() bool {
+	return e.Type == ExtractorOpenAI || e.Type == ExtractorAnthropic
+}
+
+// ResolvedBaseURL returns BaseURL or the provider default ("" for non-API types).
+func (e ExtractorConfig) ResolvedBaseURL() string {
+	if e.BaseURL != "" {
+		return e.BaseURL
+	}
+	switch e.Type {
+	case ExtractorOpenAI:
+		return DefaultOpenAIBaseURL
+	case ExtractorAnthropic:
+		return DefaultAnthropicBaseURL
+	}
+	return ""
+}
+
+// ResolvedAPIKeyEnv returns APIKeyEnv or the provider default ("" for non-API types).
+func (e ExtractorConfig) ResolvedAPIKeyEnv() string {
+	if e.APIKeyEnv != "" {
+		return e.APIKeyEnv
+	}
+	switch e.Type {
+	case ExtractorOpenAI:
+		return DefaultOpenAIKeyEnv
+	case ExtractorAnthropic:
+		return DefaultAnthropicKeyEnv
+	}
+	return ""
+}
+
+// IsLoopbackURL reports whether raw is an http(s) URL pointing at
+// localhost or a loopback IP (a local Ollama, LM Studio or vLLM).
+func IsLoopbackURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	host := u.Hostname()
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // BackupConfig configures `lore backup` and `lore restore`.
@@ -159,6 +234,11 @@ func Load(path string) (Config, error) {
 			return Config{}, fmt.Errorf("parse config %s: %w", path, err)
 		}
 		cfg.Loaded = true
+		// The default model ("sonnet") is a Claude Code alias: an API
+		// provider must name its model explicitly instead of inheriting it.
+		if cfg.Extractor.IsAPI() && !extractorModelSet(raw) {
+			cfg.Extractor.Model = ""
+		}
 	}
 
 	if v := os.Getenv(EnvDatabaseURL); v != "" {
@@ -212,10 +292,26 @@ func (c Config) Validate() error {
 	if c.DatabaseURL == "" {
 		return errors.New("config database_url is empty")
 	}
+	if c.Extractor.BaseURL != "" {
+		u, err := url.Parse(c.Extractor.BaseURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("config extractor.base_url %q: want an http(s) URL", c.Extractor.BaseURL)
+		}
+	}
 	if c.Backup.Keep < 1 {
 		return fmt.Errorf("config backup.keep %d: must be at least 1", c.Backup.Keep)
 	}
 	return nil
+}
+
+// extractorModelSet reports whether the config file sets extractor.model.
+func extractorModelSet(raw []byte) bool {
+	var f struct {
+		Extractor struct {
+			Model *string `yaml:"model"`
+		} `yaml:"extractor"`
+	}
+	return yaml.Unmarshal(raw, &f) == nil && f.Extractor.Model != nil
 }
 
 func (c *Config) expand() error {

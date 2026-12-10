@@ -186,3 +186,63 @@ func TestDefaultLogDir(t *testing.T) {
 		t.Fatalf("darwin must ignore XDG_STATE_HOME: %s", got)
 	}
 }
+
+func TestLoadAPIExtractor(t *testing.T) {
+	t.Setenv(EnvDatabaseURL, "")
+	t.Setenv(EnvListen, "")
+	write := func(body string) string {
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+
+	cfg, err := Load(write("extractor:\n  type: openai\n  model: gpt-4.1-mini\n  base_url: http://127.0.0.1:11434/v1\n  api_key_env: MY_KEY\n"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	e := cfg.Extractor
+	if e.Type != ExtractorOpenAI || e.Model != "gpt-4.1-mini" || e.BaseURL != "http://127.0.0.1:11434/v1" || e.APIKeyEnv != "MY_KEY" {
+		t.Fatalf("extractor = %+v", e)
+	}
+	if e.ResolvedAPIKeyEnv() != "MY_KEY" || !IsLoopbackURL(e.ResolvedBaseURL()) {
+		t.Fatalf("resolved = %q %q", e.ResolvedAPIKeyEnv(), e.ResolvedBaseURL())
+	}
+	if e.DailyLimit != 30 || e.Timeout != 15*time.Minute {
+		t.Fatalf("extractor defaults lost: %+v", e)
+	}
+
+	// An API provider does not inherit the Claude Code model alias.
+	cfg, err = Load(write("extractor:\n  type: anthropic\n"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	e = cfg.Extractor
+	if e.Model != "" || e.ResolvedBaseURL() != DefaultAnthropicBaseURL || e.ResolvedAPIKeyEnv() != DefaultAnthropicKeyEnv {
+		t.Fatalf("anthropic defaults = %+v", e)
+	}
+
+	if _, err := Load(write("extractor:\n  type: openai\n  model: m\n  base_url: \"not a url\"\n")); err == nil {
+		t.Fatal("invalid base_url must be rejected")
+	}
+}
+
+func TestExtractorDefaultsUnchanged(t *testing.T) {
+	e := Default().Extractor
+	if e.Type != ExtractorClaudeCLI || e.Model != "sonnet" || e.BaseURL != "" || e.APIKeyEnv != "" || e.IsAPI() {
+		t.Fatalf("default extractor = %+v", e)
+	}
+	if (ExtractorConfig{Type: ExtractorOpenAI}).ResolvedBaseURL() != DefaultOpenAIBaseURL ||
+		(ExtractorConfig{Type: ExtractorOpenAI}).ResolvedAPIKeyEnv() != DefaultOpenAIKeyEnv {
+		t.Fatal("openai defaults")
+	}
+	for raw, want := range map[string]bool{
+		"http://localhost:1234/v1": true, "http://127.0.0.1:11434/v1": true, "http://[::1]:8000/v1": true,
+		"https://api.openai.com/v1": false, "http://192.168.1.2:11434/v1": false, "::bad": false,
+	} {
+		if IsLoopbackURL(raw) != want {
+			t.Errorf("IsLoopbackURL(%q) != %v", raw, want)
+		}
+	}
+}

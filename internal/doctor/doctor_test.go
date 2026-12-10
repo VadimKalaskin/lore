@@ -132,3 +132,46 @@ func TestOllamaInstallHint(t *testing.T) {
 		t.Fatal("unexpected ollama install hints")
 	}
 }
+
+func TestExtractorCheck(t *testing.T) {
+	const env = "LORE_TEST_DOCTOR_KEY"
+	const secret = "sk-doctor-secret-987"
+	run := func(cfg config.ExtractorConfig) (Status, string) {
+		t.Helper()
+		st, detail := ExtractorCheck(cfg).Run(context.Background())
+		if strings.Contains(detail, secret) {
+			t.Fatalf("detail leaks the key: %s", detail)
+		}
+		return st, detail
+	}
+
+	if c := ExtractorCheck(config.ExtractorConfig{Type: "claude_cli"}); c.Name != "claude cli" {
+		t.Fatalf("claude_cli check name = %q", c.Name)
+	}
+	if st, _ := run(config.ExtractorConfig{Type: "noop"}); st != OK {
+		t.Fatalf("noop: %s", st)
+	}
+
+	t.Setenv(env, secret)
+	st, detail := run(config.ExtractorConfig{Type: "openai", Model: "gpt-4.1-mini", APIKeyEnv: env})
+	if st != OK || !strings.Contains(detail, "$"+env) || !strings.Contains(detail, config.DefaultOpenAIBaseURL) {
+		t.Fatalf("openai with key: %s %s", st, detail)
+	}
+	if st, detail = run(config.ExtractorConfig{Type: "anthropic", APIKeyEnv: env}); st != Warn || !strings.Contains(detail, "model is required") {
+		t.Fatalf("anthropic without model: %s %s", st, detail)
+	}
+	if st, detail = run(config.ExtractorConfig{Type: "openai", Model: "m", BaseURL: "::nope", APIKeyEnv: env}); st != Warn || !strings.Contains(detail, "base_url") {
+		t.Fatalf("bad base_url: %s %s", st, detail)
+	}
+
+	t.Setenv(env, "")
+	if st, detail = run(config.ExtractorConfig{Type: "anthropic", Model: "m", APIKeyEnv: env}); st != Warn || !strings.Contains(detail, "$"+env+" is not set") {
+		t.Fatalf("anthropic without key: %s %s", st, detail)
+	}
+	if st, detail = run(config.ExtractorConfig{Type: "openai", Model: "llama3.1", BaseURL: "http://localhost:11434/v1", APIKeyEnv: env}); st != OK || !strings.Contains(detail, "local server") {
+		t.Fatalf("ollama without key: %s %s", st, detail)
+	}
+	if st, _ = run(config.ExtractorConfig{Type: "gpt"}); st != Warn {
+		t.Fatalf("unknown type: %s", st)
+	}
+}

@@ -19,7 +19,7 @@ import (
 // hooks.EnvIngest without importing the hooks package.
 const EnvIngest = "LORE_INGEST"
 
-// DefaultTimeout bounds one `claude -p` run.
+// DefaultTimeout bounds one extraction run (`claude -p` or an API call).
 const DefaultTimeout = 15 * time.Minute
 
 // MaxInputRunes caps the source text sent to the model.
@@ -37,15 +37,22 @@ type ClaudeCLI struct {
 	Run     Runner
 }
 
-// New returns the extractor configured in cfg (claude_cli by default, noop).
+// New returns the extractor configured in cfg: claude_cli (default),
+// openai, anthropic or noop. Static configuration errors (unknown type,
+// missing model, bad base URL) are reported here; a missing API key is
+// reported by Extract so that the daemon still starts without it.
 func New(cfg config.ExtractorConfig) (Extractor, error) {
 	switch cfg.Type {
-	case "", "claude_cli":
+	case "", config.ExtractorClaudeCLI:
 		return &ClaudeCLI{Model: cfg.Model, Timeout: cfg.Timeout}, nil
-	case "noop":
+	case config.ExtractorOpenAI:
+		return newOpenAI(cfg)
+	case config.ExtractorAnthropic:
+		return newAnthropic(cfg)
+	case config.ExtractorNoop:
 		return Noop{}, nil
 	}
-	return nil, fmt.Errorf("unknown extractor type %q (want claude_cli or noop)", cfg.Type)
+	return nil, fmt.Errorf("unknown extractor type %q (want claude_cli, openai, anthropic or noop)", cfg.Type)
 }
 
 // Name implements Extractor.
@@ -66,22 +73,14 @@ func (c *ClaudeCLI) Args() []string {
 
 // Extract implements Extractor.
 func (c *ClaudeCLI) Extract(ctx context.Context, in Input) ([]Draft, error) {
-	text := in.Text
-	if r := []rune(text); len(r) > MaxInputRunes {
-		text = string(r[:MaxInputRunes])
-		in.Text = text
-	}
-	if strings.TrimSpace(text) == "" {
+	in, ok := truncate(in)
+	if !ok {
 		return nil, nil
 	}
-	timeout := c.Timeout
-	if timeout <= 0 {
-		timeout = DefaultTimeout
-	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	ctx, cancel := withTimeout(ctx, c.Timeout)
 	defer cancel()
 
-	prompt := Prompt(in) + "\n\n<source>\n" + text + "\n</source>\n"
+	prompt := Prompt(in) + "\n\n" + sourceBlock(in)
 	env := append(os.Environ(), EnvIngest+"=1")
 	run := c.Run
 	if run == nil {
@@ -121,11 +120,7 @@ func resultJSON(out []byte) ([]byte, error) {
 	if len(env.StructuredOutput) > 0 && string(env.StructuredOutput) != "null" {
 		return env.StructuredOutput, nil
 	}
-	s := strings.TrimSpace(env.Result)
-	s = strings.TrimPrefix(s, "```json")
-	s = strings.TrimPrefix(s, "```")
-	s = strings.TrimSuffix(s, "```")
-	s = strings.TrimSpace(s)
+	s := stripFence(env.Result)
 	if s == "" {
 		return nil, errors.New("claude returned no structured output")
 	}
@@ -146,6 +141,37 @@ func execRunner(ctx context.Context, env []string, stdin []byte, name string, ar
 		return out, fmt.Errorf("%w: %s", err, firstN(stderr.String(), 300))
 	}
 	return out, nil
+}
+
+// truncate caps in.Text at MaxInputRunes; ok is false for an empty text,
+// which needs no model call.
+func truncate(in Input) (Input, bool) {
+	if r := []rune(in.Text); len(r) > MaxInputRunes {
+		in.Text = string(r[:MaxInputRunes])
+	}
+	return in, strings.TrimSpace(in.Text) != ""
+}
+
+// withTimeout bounds ctx by timeout, or DefaultTimeout when it is not positive.
+func withTimeout(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	if timeout <= 0 {
+		timeout = DefaultTimeout
+	}
+	return context.WithTimeout(ctx, timeout)
+}
+
+// sourceBlock wraps the (already truncated) source text in <source> tags.
+func sourceBlock(in Input) string {
+	return "<source>\n" + in.Text + "\n</source>\n"
+}
+
+// stripFence trims s and removes a surrounding markdown code fence.
+func stripFence(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "```json")
+	s = strings.TrimPrefix(s, "```")
+	s = strings.TrimSuffix(s, "```")
+	return strings.TrimSpace(s)
 }
 
 func firstN(s string, n int) string {
