@@ -11,7 +11,8 @@ the binary to run natively with access to your repositories and `~/.claude`. Onl
 brew install --cask vadimkalaskin/tap/lore   # or a release archive
 docker compose -f deploy/docker-compose.yml up -d   # PostgreSQL 17 + pgvector on 127.0.0.1:5433
 lore migrate
-lore install                                         # launchd daemon + Claude Code integration
+lore install claude                                  # MCP server + hooks + CLAUDE.md block (diff, asks y/N)
+lore install launchd                                 # background daemon (Linux: lore install systemd)
 ollama pull bge-m3                                   # optional: semantic search
 ```
 

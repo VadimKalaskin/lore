@@ -33,6 +33,9 @@ defaults are deliberately strict.
   `127.0.0.1:7777` can read and write the knowledge base. Don't run lore on shared hosts.
 - **Tunnels and port forwarding.** Exposing the port through ngrok, SSH forwarding or a reverse proxy removes
   the loopback protection. Don't do it.
+- **Containers.** Inside Docker the daemon must listen on all interfaces. That is allowed only through the
+  `LORE_LISTEN_ALLOW_ANY=1` environment variable (never from the config file), and the bundled compose file
+  publishes the port on the host's `127.0.0.1` only (ADR-0007).
 - **Third-party LLM providers.** With the `openai` or `anthropic` extractor, redacted document and session text
   is sent to that provider. Use `claude_cli` with your own subscription, or a local OpenAI-compatible server
   (Ollama, LM Studio), if that's not acceptable.
