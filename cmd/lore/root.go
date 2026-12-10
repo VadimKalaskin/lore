@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"runtime"
+
 	"github.com/spf13/cobra"
 
 	"github.com/VadimKalaskin/lore/internal/config"
@@ -15,6 +18,24 @@ type app struct {
 	configPath string
 	// svc replaces the configured database in tests (openService).
 	svc *service.Service
+	// goos overrides runtime.GOOS in tests of OS-specific commands.
+	goos string
+}
+
+// hostOS returns the operating system the commands act for.
+func (a *app) hostOS() string {
+	if a.goos != "" {
+		return a.goos
+	}
+	return runtime.GOOS
+}
+
+// requireOS refuses a command meant for another operating system.
+func (a *app) requireOS(want, command, alternative string) error {
+	if got := a.hostOS(); got != want {
+		return fmt.Errorf("`lore %s` works only on %s (this is %s); use `lore %s` instead", command, want, got, alternative)
+	}
+	return nil
 }
 
 func (a *app) loadConfig() (config.Config, error) {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/VadimKalaskin/lore/internal/config"
+	"github.com/VadimKalaskin/lore/internal/install"
 )
 
 func TestOllamaCheck(t *testing.T) {
@@ -75,5 +76,59 @@ func TestBackupCheck(t *testing.T) {
 	}
 	if st, _ := BackupCheck(dir, now.Add(72*time.Hour)).Run(context.Background()); st != Warn {
 		t.Fatalf("stale dump: %s", st)
+	}
+}
+
+func TestSystemdCheck(t *testing.T) {
+	dir := t.TempDir()
+	if st, detail := SystemdCheck(dir, nil).Run(context.Background()); st != Warn || !strings.Contains(detail, "lore.service not installed") ||
+		!strings.Contains(detail, "lore install systemd") {
+		t.Fatalf("empty dir: %s %s", st, detail)
+	}
+	for _, unit := range install.SystemdUnits {
+		if err := os.WriteFile(filepath.Join(dir, unit), []byte("[Unit]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	active := map[string]bool{"lore.service": true, "lore-sync.timer": true}
+	st, detail := SystemdCheck(dir, func(u string) bool { return active[u] }).Run(context.Background())
+	if st != Warn || detail != "lore-backup.timer not active; run `lore install systemd`" {
+		t.Fatalf("inactive timer: %s %s", st, detail)
+	}
+	active["lore-backup.timer"] = true
+	if st, _ := SystemdCheck(dir, func(u string) bool { return active[u] }).Run(context.Background()); st != OK {
+		t.Fatalf("all active: %s", st)
+	}
+}
+
+func TestBackupHint(t *testing.T) {
+	if got := BackupHint("darwin", "/Users/u/Library/Logs/lore"); got != "check the io.github.vadimkalaskin.lore.backup agent (~/Library/Logs/lore/backup.err.log)" {
+		t.Fatalf("darwin hint changed: %s", got)
+	}
+	got := BackupHint("linux", "/home/u/.local/state/lore/logs")
+	if !strings.Contains(got, "lore-backup.timer") || !strings.Contains(got, "/home/u/.local/state/lore/logs/backup.err.log") {
+		t.Fatalf("linux hint: %s", got)
+	}
+	dir := t.TempDir()
+	_, detail := BackupCheckHint(dir, time.Now(), got).Run(context.Background())
+	if !strings.Contains(detail, "no dumps") {
+		t.Fatalf("missing dumps: %s", detail)
+	}
+	path := filepath.Join(dir, "lore-20261019.dump")
+	if err := os.WriteFile(path, []byte("PGDMP"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-72 * time.Hour)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, detail := BackupCheckHint(dir, time.Now(), got).Run(context.Background()); !strings.HasSuffix(detail, "; "+got) {
+		t.Fatalf("stale dump hint: %s", detail)
+	}
+}
+
+func TestOllamaInstallHint(t *testing.T) {
+	if ollamaInstall("darwin") != "brew install ollama" || !strings.Contains(ollamaInstall("linux"), "ollama.com/install.sh") {
+		t.Fatal("unexpected ollama install hints")
 	}
 }

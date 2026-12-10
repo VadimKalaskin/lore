@@ -87,6 +87,7 @@ func TestValidateRejectsNonLoopback(t *testing.T) {
 		}
 	}
 }
+
 func TestValidateListenAllowAny(t *testing.T) {
 	cfg := Default()
 	cfg.ListenAllowAny = true
@@ -161,5 +162,27 @@ func TestLoadLogDirAndOllamaEnv(t *testing.T) {
 	}
 	if cfg.Ollama.URL != "http://ollama:11434" || cfg.Ollama.Model != "bge-m3" {
 		t.Fatalf("ollama = %+v", cfg.Ollama)
+	}
+}
+
+func TestDefaultLogDir(t *testing.T) {
+	env := map[string]string{}
+	getenv := func(k string) string { return env[k] }
+	if got := DefaultLogDir("darwin", getenv); got != "~/Library/Logs/lore" {
+		t.Fatalf("darwin: %s", got)
+	}
+	if got := DefaultLogDir("linux", getenv); got != "~/.local/state/lore/logs" {
+		t.Fatalf("linux: %s", got)
+	}
+	env["XDG_STATE_HOME"] = "state"
+	if got := DefaultLogDir("linux", getenv); got != "~/.local/state/lore/logs" {
+		t.Fatalf("linux, relative XDG_STATE_HOME: %s", got)
+	}
+	env["XDG_STATE_HOME"] = "/var/state/u"
+	if got := DefaultLogDir("linux", getenv); got != "/var/state/u/lore/logs" {
+		t.Fatalf("linux, XDG_STATE_HOME: %s", got)
+	}
+	if got := DefaultLogDir("darwin", getenv); got != "~/Library/Logs/lore" {
+		t.Fatalf("darwin must ignore XDG_STATE_HOME: %s", got)
 	}
 }

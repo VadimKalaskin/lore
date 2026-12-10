@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/VadimKalaskin/lore/internal/doctor"
+	"github.com/VadimKalaskin/lore/internal/install"
 	"github.com/VadimKalaskin/lore/internal/service"
 	"github.com/VadimKalaskin/lore/internal/store"
 )
@@ -16,7 +17,7 @@ import (
 func newDoctorCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
-		Short: "Check PostgreSQL, Ollama, claude CLI, daemon, Claude Code hooks, launchd, backups, convention conflicts and the queue",
+		Short: "Check PostgreSQL, Ollama, claude CLI, daemon, Claude Code hooks, launchd/systemd, backups, convention conflicts and the queue",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := a.loadConfig()
@@ -44,9 +45,14 @@ func newDoctorCmd(a *app) *cobra.Command {
 				doctor.ClaudeCLICheck(),
 				doctor.DaemonCheck(cfg.Listen, client),
 				doctor.ClaudeIntegrationCheck(home, "http://"+cfg.Listen+"/mcp"),
-				doctor.LaunchdCheck(home, launchdLoaded),
-				doctor.BackupCheck(cfg.Backup.Dir, time.Now()),
 			}
+			switch a.hostOS() {
+			case "darwin":
+				checks = append(checks, doctor.LaunchdCheck(home, launchdLoaded))
+			case "linux":
+				checks = append(checks, doctor.SystemdCheck(install.SystemdUserDir(home, os.Getenv), systemdActive))
+			}
+			checks = append(checks, doctor.BackupCheckHint(cfg.Backup.Dir, time.Now(), doctor.BackupHint(a.hostOS(), cfg.LogDir)))
 			if pool != nil && connErr == nil {
 				checks = append(checks, doctor.ConflictsCheck(svc), doctor.QueueCheck(svc))
 			}

@@ -1,4 +1,4 @@
-# Only PostgreSQL runs in Docker; `lore serve` runs natively (launchd) because
+# Only PostgreSQL runs in Docker; `lore serve` runs natively (launchd or systemd) because
 # it needs direct access to the repositories and ~/.claude.
 name: lore
 
