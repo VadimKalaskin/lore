@@ -1,0 +1,39 @@
+{
+  "is_error": false,
+  "structured": {
+    "component": "src/bridge",
+    "conventions": [
+      {
+        "category": "commit_style",
+        "enforcement": "must",
+        "id": "<id-2>",
+        "key": "commit.prefix",
+        "level": "project",
+        "rule": "Start every commit message with the Jira ticket key",
+        "title": "Start every commit message with the Jira ticket key"
+      },
+      {
+        "category": "review",
+        "enforcement": "must",
+        "id": "<id-1>",
+        "key": "git.approval",
+        "level": "global",
+        "rule": "Never commit or push without explicit user approval",
+        "title": "Never commit or push without explicit user approval"
+      },
+      {
+        "applies_to_paths": [
+          "*.php"
+        ],
+        "category": "code_style",
+        "conditional": true,
+        "enforcement": "should",
+        "id": "<id-4>",
+        "level": "path",
+        "rule": "Run pint --test on changed PHP files",
+        "title": "Run pint --test on changed PHP files"
+      }
+    ],
+    "project": "be"
+  }
+}

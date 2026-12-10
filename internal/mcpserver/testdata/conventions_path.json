@@ -1,0 +1,21 @@
+{
+  "is_error": false,
+  "structured": {
+    "component": null,
+    "conventions": [
+      {
+        "applies_to_paths": [
+          "*.php"
+        ],
+        "category": "code_style",
+        "enforcement": "should",
+        "id": "<id-4>",
+        "level": "path",
+        "rule": "Run pint --test on changed PHP files",
+        "title": "Run pint --test on changed PHP files"
+      }
+    ],
+    "path": "app/Models/User.php",
+    "project": "be"
+  }
+}

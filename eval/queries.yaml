@@ -1,0 +1,129 @@
+# Golden set for `lore eval` (success criterion S5: recall@5 ≥ 0.8).
+#
+# Each query is phrased the way an agent would ask, RU and EN mixed, and
+# deliberately does not repeat the target title word for word. `expect`
+# lists the relevant nodes by exact title or by id; `project` is the agent's
+# project (slug or path), which boosts its own nodes as in lore_search.
+#
+# Written against the real database after the P2 import (2026-10-19):
+# 20 conventions, 3 decisions, 11 CLAUDE.md/AGENTS.md sources, 26 projects.
+# Extend it whenever a search miss shows up in practice.
+k: 5
+queries:
+  # --- acme-api conventions ---
+  - query: какой префикс нужен в сообщении коммита
+    project: acme-api
+    expect: ["Start every commit message with the Jira ticket key (ACME-xxx)"]
+  - query: commit message format with ticket key
+    project: acme-api
+    expect: ["Start every commit message with the Jira ticket key (ACME-xxx)"]
+  - query: как называть ветку для задачи
+    project: acme-api
+    expect: ["Name feature branches after the Jira ticket: ACME-xxx"]
+  - query: which branch do I merge into, where is production
+    project: acme-api
+    expect: ["Branch from and merge into staging (the default branch); master is production"]
+  - query: от какой ветки ответвляться, staging или master
+    project: acme-api
+    expect: ["Branch from and merge into staging (the default branch); master is production"]
+  - query: можно ли писать юнит-тесты в бэкенде
+    project: acme-api
+    expect: ["Do not write or run tests (phpunit, artisan test, go test)"]
+  - query: run phpunit before commit?
+    project: acme-api
+    expect: ["Do not write or run tests (phpunit, artisan test, go test)"]
+  - query: можно ли запускать миграции базы
+    project: acme-api
+    expect: ["Do not run artisan migrate* without explicit user approval"]
+  - query: apply database migrations in laravel
+    project: acme-api
+    expect: ["Do not run artisan migrate* without explicit user approval"]
+  - query: деплой в kubernetes, helm upgrade
+    project: acme-api
+    expect: ["Do not run helm, kubectl or docker push without explicit user approval"]
+  - query: how to check php code style
+    project: acme-api
+    expect: ["Check Laravel code style with vendor/bin/pint --test on changed files"]
+  - query: проверка go сервиса перед коммитом, vet
+    project: acme-api
+    expect: ["Check Go services with go build ./... && go vet ./... inside the service directory"]
+  - query: меняю API эндпоинт, что ещё обновить
+    project: acme-api
+    expect: ["Change API and WS contracts together with the Flutter app (acme-mobile) in the same task"]
+  - query: rename a websocket action in the bridge
+    project: acme-api
+    expect:
+      - "Keep WS action names and JSON shapes stable: the mobile AI assistant depends on them"
+      - "WS-экшены assistant-gateway — контракт мобильного ассистента"
+
+  # --- acme-mobile conventions ---
+  - query: как показывать ошибки пользователю во flutter
+    project: acme-mobile
+    expect: ["Show errors only through AppErrorHandler.parse; never show raw server or Dio text"]
+  - query: display Dio exception message in UI
+    project: acme-mobile
+    expect: ["Show errors only through AppErrorHandler.parse; never show raw server or Dio text"]
+  - query: форматирование dart кода
+    project: acme-mobile
+    expect: ["Run dart format only on the lines you changed, never on whole files"]
+  - query: should I update widget tests when changing a screen
+    project: acme-mobile
+    expect: ["Keep flutter tests green: run affected tests and update them in the same change"]
+  - query: изменение затрагивает бэкенд и приложение, с чего начать
+    project: acme-mobile
+    expect: ["For cross-layer changes write docs/contracts/<slug>.md and get user approval before any code"]
+  - query: ai chat vs user chat naming
+    project: acme-mobile
+    expect: ["Keep /ai-chat (Gemini assistant) and /chats (Stream user chat) naming separate"]
+  - query: какие WS actions у ассистента
+    project: acme-mobile
+    expect: ["WS-экшены assistant-gateway — контракт мобильного ассистента"]
+  - query: assistant websocket contract with the backend
+    project: acme-mobile
+    expect:
+      - "WS-экшены assistant-gateway — контракт мобильного ассистента"
+      - "Keep WS action names and JSON shapes stable: the mobile AI assistant depends on them"
+
+  # --- global conventions ---
+  - query: можно ли коммитить без спроса
+    expect: ["Never commit or push without explicit user approval"]
+  - query: push changes to remote automatically
+    expect: ["Never commit or push without explicit user approval"]
+  - query: на каком языке писать комментарии в коде
+    expect: ["Write code comments in English, whatever language the conversation is in"]
+  - query: reading .env files and service account keys
+    expect: ["Never read, print, store or commit .env*, *sa.json, private keys or other secrets"]
+  - query: секреты и приватные ключи
+    expect: ["Never read, print, store or commit .env*, *sa.json, private keys or other secrets"]
+
+  # --- lore ---
+  - query: commit style for this repo
+    project: lore
+    expect: ["Use Conventional Commits: feat(scope): …, fix(scope): …"]
+  - query: какие тесты обязательны
+    project: lore
+    expect: ["Tests are required: convention resolve, supersede, dedup, redact, import idempotency, MCP contract"]
+  - query: почему граф в postgres без Apache AGE
+    project: lore
+    expect: ["ADR-0001: knowledge-graph schema (nodes/edges/node_versions in PostgreSQL)"]
+  - query: REST error envelope and pagination for the web UI
+    project: lore
+    expect: ["docs/api.md is the approved REST v1 contract for the P5 web UI"]
+
+  # --- "which project does X", asked from another project ---
+  # Since P4 imported docs/** and extracted notes, any node of the project is
+  # a right answer, not only its CLAUDE.md (expect_project, 2026-10-19).
+  - query: сервис перевода видео с синхронизацией губ
+    expect_project: translate-lipsinc
+  - query: macOS app showing fan speed and temperatures
+    expect_project: sysmonitor
+  - query: рыбалка игра на phaser
+    expect_project: tidebound
+  - query: news scraper on Goravel
+    expect: ["CLAUDE.md · acme-api/src/news"]
+  - query: киоск с голосовым ассистентом для умных туалетов
+    expect_project: acme-billing
+  - query: laravel boost guidelines
+    expect: ["AGENTS.md · scopeguard/backend"]
+  - query: Next.js version has breaking changes
+    expect: ["AGENTS.md · translate-lipsinc/apps/web"]

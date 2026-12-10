@@ -1,0 +1,44 @@
+{
+  "body": {
+    "component": null,
+    "conflicts": [
+      {
+        "category": "commit_style",
+        "ids": [
+          "<id-8>",
+          "<id-9>"
+        ],
+        "key": "commit.prefix",
+        "level": "project"
+      }
+    ],
+    "conventions": [
+      {
+        "category": "commit_style",
+        "enforcement": "must",
+        "id": "<id-9>",
+        "key": "commit.prefix",
+        "level": "project",
+        "overrides": [
+          "<id-6>"
+        ],
+        "rule": "Prefix commits with the ACME ticket",
+        "title": "Prefix commits with the ACME ticket"
+      },
+      {
+        "category": "commit_style",
+        "enforcement": "must",
+        "id": "<id-8>",
+        "key": "commit.prefix",
+        "level": "project",
+        "overrides": [
+          "<id-6>"
+        ],
+        "rule": "Start every commit message with the Jira ticket key",
+        "title": "Start every commit message with the Jira ticket key"
+      }
+    ],
+    "project": "be"
+  },
+  "status": 200
+}

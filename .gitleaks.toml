@@ -1,0 +1,10 @@
+# Fake credentials in redaction tests are fixtures, not leaks.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "redaction test fixtures"
+paths = [
+  '''internal/redact/redact_test\.go''',
+  '''internal/ingest/ingest_test\.go''',
+]

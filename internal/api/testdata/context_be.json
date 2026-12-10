@@ -1,0 +1,11 @@
+{
+  "body": {
+    "component": null,
+    "markdown": "# Lore context: be\nProject `be` (id: <id-2>) — stack: php; default branch: staging.\n\n## Conventions — must\n- [commit_style] Prefix commits with the ACME ticket _(project; id: <id-9>)_\n- [commit_style] Start every commit message with the Jira ticket key _(project; id: <id-8>)_\n\n## Conventions — should\n- [code_style] Run pint on changed PHP files _(only for *.php; id: <id-7>)_\n\n## Decisions\n- WS actions of the bridge are a contract of the mobile assistant — Treat WS actions as a contract. _(id: <id-5>; <date>)_\n\n## Recent changes (14 days)\n- [BREAKING] Rename ws action chat.send to chat.message — breaking rename _(id: <id-4>)_\n\n## Warnings\n- Conflict: 2 active conventions share key `commit.prefix` (commit_style) at project level: <id-8>, <id-9> — supersede or archive all but one.\n",
+    "max_tokens": 4000,
+    "project": "be",
+    "tokens": 345,
+    "truncated": false
+  },
+  "status": 200
+}

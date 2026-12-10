@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "into_id",
+      "message": "invalid input: merge target <id-3> is a decision, the draft is a convention"
+    }
+  },
+  "status": 400
+}

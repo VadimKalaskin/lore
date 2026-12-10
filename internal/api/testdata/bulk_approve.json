@@ -1,0 +1,16 @@
+{
+  "body": {
+    "approved": 1,
+    "failed": 0,
+    "results": [
+      {
+        "draft_id": "<id-5>",
+        "id": "<id-5>",
+        "ok": true,
+        "status": "active",
+        "version": 2
+      }
+    ]
+  },
+  "status": 200
+}

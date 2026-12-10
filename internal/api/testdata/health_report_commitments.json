@@ -1,0 +1,77 @@
+{
+  "body": {
+    "commitments": {
+      "open": 3,
+      "overdue": 0
+    },
+    "conflicts": {
+      "items": [],
+      "total": 0
+    },
+    "contradictions": {
+      "items": [],
+      "total": 0
+    },
+    "counters": {
+      "drafts_pending": 0,
+      "edges": {},
+      "nodes": {
+        "commitment": {
+          "active": 4
+        },
+        "component": {
+          "active": 1
+        },
+        "plan": {
+          "active": 1
+        },
+        "project": {
+          "active": 2
+        }
+      }
+    },
+    "embeddings": {
+      "done": 0,
+      "failed": 0,
+      "oldest_pending_at": "<time>",
+      "pending": 8
+    },
+    "extractor_budget": {
+      "daily_limit": 30,
+      "used_today": 0
+    },
+    "generated_at": "<time>",
+    "queues": [],
+    "services": {
+      "db": "ok",
+      "extractor": "unknown",
+      "ollama": "disabled",
+      "uptime_s": "<n>",
+      "version": "test"
+    },
+    "stale_decisions": {
+      "items": [],
+      "stale_days": 180,
+      "total": 0
+    },
+    "sync": [
+      {
+        "docs": null,
+        "git": null,
+        "path": "<root>/be",
+        "project": "be",
+        "project_id": "<id-3>",
+        "stale": false
+      },
+      {
+        "docs": null,
+        "git": null,
+        "path": "<root>/mobile",
+        "project": "mobile",
+        "project_id": "<id-6>",
+        "stale": false
+      }
+    ]
+  },
+  "status": 200
+}

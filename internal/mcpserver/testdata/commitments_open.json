@@ -1,0 +1,56 @@
+{
+  "is_error": false,
+  "structured": {
+    "items": [
+      {
+        "commitment_status": "open",
+        "counterparty": "Aidos",
+        "direction": "i_owe",
+        "done_at": null,
+        "due": "<date>",
+        "id": "<id-1>",
+        "origin": "manual",
+        "overdue": true,
+        "project": null,
+        "project_id": null,
+        "summary": "Aidos — Send the Q3 report — <date>",
+        "title": "Send the Q3 report",
+        "updated_at": "<time>",
+        "version": 1
+      },
+      {
+        "commitment_status": "open",
+        "counterparty": "Marat",
+        "direction": "owed_to_me",
+        "done_at": null,
+        "due": "<date>",
+        "id": "<id-2>",
+        "origin": "chat",
+        "overdue": false,
+        "project": null,
+        "project_id": null,
+        "summary": "Marat — Share the staging API keys — <date>",
+        "title": "Share the staging API keys",
+        "updated_at": "<time>",
+        "version": 1
+      },
+      {
+        "commitment_status": "open",
+        "counterparty": "Marat",
+        "direction": "i_owe",
+        "done_at": null,
+        "due": null,
+        "id": "<id-3>",
+        "origin": "manual",
+        "overdue": false,
+        "project": "be",
+        "project_id": "<id-4>",
+        "summary": "Marat — Review the gateway PR",
+        "title": "Review the gateway PR",
+        "updated_at": "<time>",
+        "version": 1
+      }
+    ],
+    "total": 3
+  }
+}

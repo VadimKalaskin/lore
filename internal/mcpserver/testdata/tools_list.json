@@ -1,0 +1,1351 @@
+[
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Commitments"
+    },
+    "description": "The user's commitments (promises): what they promised to whom (direction i_owe) and what others promised them (owed_to_me), with due dates. Use it to answer \"what did I promise and to whom\". Defaults to open commitments, overdue first. Mark one done with lore_update attrs {commitment_status: done}.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "counterparty": {
+          "description": "part of the counterparty name (case-insensitive)",
+          "type": "string"
+        },
+        "direction": {
+          "description": "i_owe (the user promised) or owed_to_me (promised to the user); default both",
+          "type": "string"
+        },
+        "due_before": {
+          "description": "YYYY-MM-DD; only commitments due on or before this date",
+          "type": "string"
+        },
+        "limit": {
+          "description": "max items (default 50, max 500)",
+          "type": "integer"
+        },
+        "project": {
+          "description": "project slug or cwd; limits to that project plus global commitments (default all)",
+          "type": "string"
+        },
+        "status": {
+          "description": "open (default), done, cancelled, overdue (open and past due) or all",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "lore_commitments",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "commitment_status": {
+                "type": "string"
+              },
+              "counterparty": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string"
+              },
+              "done_at": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "due": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "group": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "origin": {
+                "type": "string"
+              },
+              "overdue": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "project_id": {
+                "format": "uuid",
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "summary": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "summary",
+              "direction",
+              "counterparty",
+              "due",
+              "commitment_status",
+              "done_at",
+              "origin",
+              "overdue",
+              "project",
+              "project_id",
+              "version",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Project context"
+    },
+    "description": "Compact markdown bundle for a project: project summary, conventions in effect (must first), decisions relevant to the task, active plans, changes of the last 14 days, my commitments that are overdue or due within 3 days, and warnings. Call it before non-trivial work. Items are one-line summaries or key fields (detail); every item carries an id for lore_get, which returns the full node.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "description": "auto (default: must-conventions and top 3 decisions with key fields, the rest as one-line summaries), l0 (one line per item) or l1 (key fields for every item); fetch full nodes with lore_get",
+          "type": "string"
+        },
+        "max_tokens": {
+          "description": "token budget for the bundle (default 4000)",
+          "type": "integer"
+        },
+        "paths": {
+          "description": "files the task touches (absolute or project-relative); enables path-scoped conventions",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "project": {
+          "description": "project slug or the absolute path of your cwd",
+          "type": "string"
+        },
+        "task": {
+          "description": "what you are about to do; selects relevant decisions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "name": "lore_context",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "max_tokens": {
+          "type": "integer"
+        },
+        "project": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "tokens": {
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "component",
+        "tokens",
+        "max_tokens",
+        "truncated"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Resolved conventions"
+    },
+    "description": "Conventions in effect for a project, component or file path, resolved global → project → component → path globs (more specific overrides less specific with the same category and key). Each item shows the level it comes from.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "description": "code_style, commit_style, branching, naming, api_contract, testing, security, review, deploy, docs, tooling or other",
+          "type": "string"
+        },
+        "path": {
+          "description": "file path (absolute or project-relative) to match applies_to_paths globs",
+          "type": "string"
+        },
+        "project": {
+          "description": "project slug or the absolute path of your cwd",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "name": "lore_conventions",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "conflicts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "type": "string"
+              },
+              "ids": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "category",
+              "key",
+              "level",
+              "ids"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "conventions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "applies_to_paths": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "category": {
+                "type": "string"
+              },
+              "conditional": {
+                "type": "boolean"
+              },
+              "enforcement": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              },
+              "overrides": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "rule",
+              "category",
+              "enforcement",
+              "level"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "project": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "component",
+        "conventions"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Get node"
+    },
+    "description": "Fetch one node with its edges (including the virtual belongs_to) and optionally its version history.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "node id",
+          "type": "string"
+        },
+        "with_edges": {
+          "description": "include edges (default true)",
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "with_history": {
+          "description": "include all versions (default false)",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "lore_get",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "edges": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "attrs": {
+                "type": "object"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "created_by": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string"
+              },
+              "from_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "peer": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "title",
+                  "status"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "to_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "from_id",
+              "to_id",
+              "created_at",
+              "direction"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "history": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "changed_by": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "snapshot": {
+                "type": "object"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "snapshot",
+              "reason",
+              "changed_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "node": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "type": "object"
+            },
+            "body": {
+              "type": "string"
+            },
+            "component_id": {
+              "format": "uuid",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "confidence": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "created_by": {
+              "type": "string"
+            },
+            "embedding_status": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "string"
+            },
+            "id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "project_id": {
+              "format": "uuid",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "update_of": {
+              "format": "uuid",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "valid_from": {
+              "type": "string"
+            },
+            "valid_to": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "version": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "title",
+            "summary",
+            "body",
+            "status",
+            "project_id",
+            "component_id",
+            "tags",
+            "attrs",
+            "created_by",
+            "version",
+            "valid_from",
+            "valid_to",
+            "embedding_status",
+            "created_at",
+            "updated_at"
+          ],
+          "type": "object"
+        },
+        "project": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "node",
+        "project"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Graph neighbours"
+    },
+    "description": "Subgraph around a node: nodes and edges up to depth hops (max 3), optionally filtered by edge types.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "description": "hops, 1 to 3 (default 1)",
+          "type": "integer"
+        },
+        "edge_types": {
+          "description": "belongs_to, supersedes, relates_to, depends_on, implements, affects, derived_from, contradicts (default all)",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "id": {
+          "description": "start node id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "lore_neighbors",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "edges": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "attrs": {
+                "type": "object"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "created_by": {
+                "type": "string"
+              },
+              "from_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "to_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "from_id",
+              "to_id",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "nodes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "component_id": {
+                "format": "uuid",
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "project_id": {
+                "format": "uuid",
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "status",
+              "project_id",
+              "component_id"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "truncated"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Propose"
+    },
+    "description": "Like lore_remember, but creates a draft for the human review queue. Use it when you are not sure the user meant a lasting decision or rule. evidence must quote the words that justify it.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "attrs": {
+          "additionalProperties": true,
+          "description": "kind-specific attributes, e.g. convention {category, rule, rationale, enforcement: must|should, applies_to_paths, key}; decision {context, decision, alternatives:[{option, why_not}], consequences, decided_at}; change {change_type, breaking, affected}; plan {goal, steps:[{text, done}], plan_status, due}; commitment {direction: i_owe|owed_to_me, counterparty, due, commitment_status: open|done|cancelled, origin}; note {note_type}",
+          "type": "object"
+        },
+        "body": {
+          "description": "markdown details and rationale",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "verbatim quote that justifies the proposal",
+          "type": "string"
+        },
+        "force": {
+          "description": "create even if duplicate candidates exist",
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "decision, convention, plan, commitment, change, note, term or component",
+          "type": "string"
+        },
+        "links": {
+          "description": "outgoing edges, e.g. {type: affects, to_id: <project id>}",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "to_id": {
+                "description": "target node id",
+                "type": "string"
+              },
+              "type": {
+                "description": "relates_to, depends_on, implements, affects, derived_from or contradicts",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "to_id"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "project": {
+          "description": "project slug or cwd; omit for global knowledge",
+          "type": "string"
+        },
+        "summary": {
+          "description": "one line, at most 120 characters, shown in compact context; defaults to the first sentence of body (conventions: the rule)",
+          "type": "string"
+        },
+        "title": {
+          "description": "short title; for conventions the rule itself in imperative mood",
+          "type": "string"
+        },
+        "update_of": {
+          "description": "id of an existing node to update with this content instead of creating one",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "body",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "name": "lore_propose",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "duplicate_candidates": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "id": {
+          "format": "uuid",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Remember"
+    },
+    "description": "Store knowledge as active right away: kind decision|convention|plan|commitment|change|note|term. Use it when the user made a decision or stated a rule; use kind=commitment for a promise the user made (direction i_owe) or was given (owed_to_me). Returns {id, status} or {duplicate_candidates} when a similar node exists (then pass update_of to update it, or force to create anyway). For contract changes between projects use kind=change with an affects link to each dependent project.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "attrs": {
+          "additionalProperties": true,
+          "description": "kind-specific attributes, e.g. convention {category, rule, rationale, enforcement: must|should, applies_to_paths, key}; decision {context, decision, alternatives:[{option, why_not}], consequences, decided_at}; change {change_type, breaking, affected}; plan {goal, steps:[{text, done}], plan_status, due}; commitment {direction: i_owe|owed_to_me, counterparty, due, commitment_status: open|done|cancelled, origin}; note {note_type}",
+          "type": "object"
+        },
+        "body": {
+          "description": "markdown details and rationale",
+          "type": "string"
+        },
+        "force": {
+          "description": "create even if duplicate candidates exist",
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "decision, convention, plan, commitment, change, note, term or component",
+          "type": "string"
+        },
+        "links": {
+          "description": "outgoing edges, e.g. {type: affects, to_id: <project id>}",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "to_id": {
+                "description": "target node id",
+                "type": "string"
+              },
+              "type": {
+                "description": "relates_to, depends_on, implements, affects, derived_from or contradicts",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "to_id"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "project": {
+          "description": "project slug or cwd; omit for global knowledge",
+          "type": "string"
+        },
+        "summary": {
+          "description": "one line, at most 120 characters, shown in compact context; defaults to the first sentence of body (conventions: the rule)",
+          "type": "string"
+        },
+        "title": {
+          "description": "short title; for conventions the rule itself in imperative mood",
+          "type": "string"
+        },
+        "update_of": {
+          "description": "id of an existing node to update with this content instead of creating one",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "body"
+      ],
+      "type": "object"
+    },
+    "name": "lore_remember",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "duplicate_candidates": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "id": {
+          "format": "uuid",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Search knowledge"
+    },
+    "description": "Search knowledge across all projects (Russian and English). project boosts that project's nodes. Only active nodes unless include_inactive. degraded=true means full-text only (no vector search).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_inactive": {
+          "description": "also return superseded and archived nodes",
+          "type": "boolean"
+        },
+        "kinds": {
+          "description": "filter by node kinds",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "limit": {
+          "description": "max results (default 10, max 50)",
+          "type": "integer"
+        },
+        "project": {
+          "description": "project slug or cwd; boosts that project's nodes",
+          "type": "string"
+        },
+        "query": {
+          "description": "free text, Russian or English",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "lore_search",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "degraded": {
+          "type": "boolean"
+        },
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "project": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "score": {
+                "type": "number"
+              },
+              "snippet": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "snippet",
+              "project",
+              "status",
+              "score"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "results",
+        "degraded"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Supersede"
+    },
+    "description": "Replace an active node with a new one: the old node becomes superseded (kept in history, never shown as current) and the new one gets a supersedes edge to it. new.kind and new.project default to the old node's.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "new": {
+          "additionalProperties": false,
+          "description": "the replacement node",
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "body": {
+              "type": "string"
+            },
+            "kind": {
+              "description": "defaults to the old node's kind (must match)",
+              "type": "string"
+            },
+            "links": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "to_id": {
+                    "description": "target node id",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "relates_to, depends_on, implements, affects, derived_from or contradicts",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "to_id"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "project": {
+              "description": "defaults to the old node's project",
+              "type": "string"
+            },
+            "summary": {
+              "description": "one line, at most 120 characters; defaults to the first sentence of body",
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "body"
+          ],
+          "type": "object"
+        },
+        "old_id": {
+          "description": "id of the active node being replaced",
+          "type": "string"
+        },
+        "reason": {
+          "description": "why the old node is no longer valid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "old_id",
+        "new",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "lore_supersede",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "new_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "new_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Update"
+    },
+    "description": "Patch a node (title, summary, body, tags, attrs merged by key with null deleting a key, status active|archived) and record a new version with a reason. To replace a decision or rule that is no longer true, use lore_supersede instead.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "node id",
+          "type": "string"
+        },
+        "patch": {
+          "additionalProperties": false,
+          "description": "fields to change",
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "description": "merged into current attrs; a null value removes the key",
+              "type": "object"
+            },
+            "body": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "status": {
+              "description": "active or archived",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "summary": {
+              "description": "one line, at most 120 characters",
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "title": {
+              "type": [
+                "null",
+                "string"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "reason": {
+          "description": "why the node changes; stored in history",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "name": "lore_update",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "status"
+      ],
+      "type": "object"
+    }
+  }
+]

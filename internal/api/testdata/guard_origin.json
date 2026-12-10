@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "forbidden_origin",
+      "message": "origin https://evil.example is not a loopback address"
+    }
+  },
+  "status": 403
+}

@@ -1,0 +1,81 @@
+{
+  "body": {
+    "columns": [
+      {
+        "plan_status": "idea",
+        "plans": [
+          {
+            "component": null,
+            "depends_on": [
+              {
+                "id": "<id-11>",
+                "kind": "plan",
+                "status": "active",
+                "title": "Move push to FCM v1"
+              }
+            ],
+            "due": null,
+            "goal": "",
+            "id": "<id-12>",
+            "overdue": false,
+            "progress": 0,
+            "project": "mobile",
+            "project_id": "<id-3>",
+            "status": "active",
+            "steps": [],
+            "steps_done": 0,
+            "steps_total": 0,
+            "title": "Drop the old push server",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "plan_status": "active",
+        "plans": [
+          {
+            "component": null,
+            "depends_on": [],
+            "due": "<date>",
+            "goal": "Stop using legacy FCM",
+            "id": "<id-11>",
+            "overdue": true,
+            "progress": 0.5,
+            "project": "mobile",
+            "project_id": "<id-3>",
+            "status": "active",
+            "steps": [
+              {
+                "done": true,
+                "text": "Service account"
+              },
+              {
+                "done": false,
+                "text": "Switch sender"
+              }
+            ],
+            "steps_done": 1,
+            "steps_total": 2,
+            "title": "Move push to FCM v1",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "plan_status": "paused",
+        "plans": []
+      },
+      {
+        "plan_status": "done",
+        "plans": []
+      },
+      {
+        "plan_status": "dropped",
+        "plans": []
+      }
+    ]
+  },
+  "status": 200
+}

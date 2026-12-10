@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "invalid input: get node <id-5>: not found (check the id with lore_search)"
+    }
+  },
+  "status": 404
+}

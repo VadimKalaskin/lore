@@ -1,0 +1,8 @@
+[
+  "# Conventions: be",
+  "",
+  "- **must** [commit_style] Start every commit message with the Jira ticket key _(project; id: <id-2>)_",
+  "- **must** [review] Never commit or push without explicit user approval _(global; id: <id-1>)_",
+  "- **should** [code_style] Run pint --test on changed PHP files _(only for *.php; id: <id-4>)_",
+  ""
+]

@@ -1,0 +1,162 @@
+{
+  "body": {
+    "categories": [
+      "code_style",
+      "commit_style",
+      "branching",
+      "naming",
+      "api_contract",
+      "testing",
+      "security",
+      "review",
+      "deploy",
+      "docs",
+      "tooling",
+      "other"
+    ],
+    "conflict_count": 1,
+    "rows": [
+      {
+        "cells": {
+          "commit_style": {
+            "conflict": false,
+            "conflicts": [],
+            "inherited": false,
+            "items": [
+              {
+                "enforcement": "should",
+                "id": "<id-6>",
+                "key": "commit.prefix",
+                "level": "global",
+                "rule": "Use Conventional Commits",
+                "state": "own",
+                "title": "Use Conventional Commits"
+              }
+            ],
+            "overridden": false
+          }
+        },
+        "project": null,
+        "project_id": null
+      },
+      {
+        "cells": {
+          "code_style": {
+            "conflict": false,
+            "conflicts": [],
+            "inherited": false,
+            "items": [
+              {
+                "applies_to_paths": [
+                  "*.php"
+                ],
+                "enforcement": "should",
+                "id": "<id-7>",
+                "level": "path",
+                "rule": "Run pint on changed PHP files",
+                "state": "conditional",
+                "title": "Run pint on changed PHP files"
+              }
+            ],
+            "overridden": false
+          },
+          "commit_style": {
+            "conflict": true,
+            "conflicts": [
+              {
+                "category": "commit_style",
+                "ids": [
+                  "<id-8>",
+                  "<id-9>"
+                ],
+                "key": "commit.prefix",
+                "level": "project"
+              }
+            ],
+            "inherited": false,
+            "items": [
+              {
+                "enforcement": "must",
+                "id": "<id-9>",
+                "key": "commit.prefix",
+                "level": "project",
+                "overrides": [
+                  "<id-6>"
+                ],
+                "rule": "Prefix commits with the ACME ticket",
+                "state": "overrides",
+                "title": "Prefix commits with the ACME ticket"
+              },
+              {
+                "enforcement": "must",
+                "id": "<id-8>",
+                "key": "commit.prefix",
+                "level": "project",
+                "overrides": [
+                  "<id-6>"
+                ],
+                "rule": "Start every commit message with the Jira ticket key",
+                "state": "overrides",
+                "title": "Start every commit message with the Jira ticket key"
+              },
+              {
+                "enforcement": "should",
+                "id": "<id-6>",
+                "key": "commit.prefix",
+                "level": "global",
+                "overridden_by": "<id-9>",
+                "rule": "Use Conventional Commits",
+                "state": "overridden",
+                "title": "Use Conventional Commits"
+              }
+            ],
+            "overridden": true
+          },
+          "testing": {
+            "conflict": false,
+            "conflicts": [],
+            "inherited": false,
+            "items": [
+              {
+                "component": "src/bridge",
+                "enforcement": "must",
+                "id": "<id-10>",
+                "level": "component",
+                "rule": "Run go vet in the bridge",
+                "state": "component",
+                "title": "Run go vet in the bridge"
+              }
+            ],
+            "overridden": false
+          }
+        },
+        "project": "be",
+        "project_id": "<id-2>"
+      },
+      {
+        "cells": {
+          "commit_style": {
+            "conflict": false,
+            "conflicts": [],
+            "inherited": true,
+            "items": [
+              {
+                "enforcement": "should",
+                "id": "<id-6>",
+                "key": "commit.prefix",
+                "level": "global",
+                "rule": "Use Conventional Commits",
+                "state": "inherited",
+                "title": "Use Conventional Commits"
+              }
+            ],
+            "overridden": false
+          }
+        },
+        "project": "mobile",
+        "project_id": "<id-3>"
+      }
+    ]
+  },
+  "status": 200
+}

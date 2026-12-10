@@ -1,0 +1,13 @@
+{
+  "body": {
+    "duplicate_candidates": [
+      {
+        "id": "<id-4>",
+        "kind": "convention",
+        "status": "active",
+        "title": "Use Conventional Commits"
+      }
+    ]
+  },
+  "status": 200
+}

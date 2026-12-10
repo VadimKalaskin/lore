@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: status change active → superseded is not allowed via update (only active ↔ archived; use supersede or review)"
+  ]
+}

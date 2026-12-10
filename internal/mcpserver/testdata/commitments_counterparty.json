@@ -1,0 +1,24 @@
+{
+  "is_error": false,
+  "structured": {
+    "items": [
+      {
+        "commitment_status": "open",
+        "counterparty": "Marat",
+        "direction": "owed_to_me",
+        "done_at": null,
+        "due": "<date>",
+        "id": "<id-2>",
+        "origin": "chat",
+        "overdue": false,
+        "project": null,
+        "project_id": null,
+        "summary": "Marat — Share the staging API keys — <date>",
+        "title": "Share the staging API keys",
+        "updated_at": "<time>",
+        "version": 1
+      }
+    ],
+    "total": 1
+  }
+}

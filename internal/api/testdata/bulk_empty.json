@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "ids",
+      "message": "invalid input: ids must hold 1..200 draft ids, got 0"
+    }
+  },
+  "status": 400
+}

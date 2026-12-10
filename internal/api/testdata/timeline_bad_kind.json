@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "kinds",
+      "message": "invalid input: kind note is not on the timeline; one of: decision, change, plan, commit"
+    }
+  },
+  "status": 400
+}

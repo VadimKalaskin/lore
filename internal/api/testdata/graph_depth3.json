@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "depth",
+      "message": "invalid input: depth 3 is out of range 1..2"
+    }
+  },
+  "status": 400
+}

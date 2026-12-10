@@ -1,0 +1,13 @@
+{
+  "is_error": false,
+  "structured": {
+    "duplicate_candidates": [
+      {
+        "id": "<id-5>",
+        "kind": "decision",
+        "status": "active",
+        "title": "WS-экшены assistant-gateway — контракт мобильного ассистента"
+      }
+    ]
+  }
+}

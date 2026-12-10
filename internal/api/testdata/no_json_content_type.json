@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "unsupported_media_type",
+      "message": "writes need Content-Type: application/json"
+    }
+  },
+  "status": 415
+}

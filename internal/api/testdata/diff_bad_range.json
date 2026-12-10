@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "invalid input: cannot diff versions 2..1 of <id-1>: need from < to, both between 1 and 2"
+    }
+  },
+  "status": 400
+}

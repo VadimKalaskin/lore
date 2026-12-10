@@ -1,0 +1,17 @@
+{
+  "body": {
+    "attrs": [
+      {
+        "after": "Coupled releases",
+        "before": null,
+        "key": "consequences"
+      }
+    ],
+    "body_diff": "--- v1\n+++ v2\n@@ -1,2 +1,3 @@\n Treat WS actions as a contract.\n Change them together with the app.\n+Payloads too.\n",
+    "fields": [],
+    "from": 1,
+    "id": "<id-1>",
+    "to": 2
+  },
+  "status": 200
+}

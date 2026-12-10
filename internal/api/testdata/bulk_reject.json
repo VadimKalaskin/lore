@@ -1,0 +1,23 @@
+{
+  "body": {
+    "failed": 1,
+    "rejected": 1,
+    "results": [
+      {
+        "draft_id": "<id-4>",
+        "id": "<id-4>",
+        "ok": true,
+        "status": "rejected"
+      },
+      {
+        "draft_id": "<id-1>",
+        "error": {
+          "code": "conflict",
+          "message": "invalid input: node <id-1> is active, not a draft in the review queue"
+        },
+        "ok": false
+      }
+    ]
+  },
+  "status": 200
+}

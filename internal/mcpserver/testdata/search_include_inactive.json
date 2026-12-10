@@ -1,0 +1,26 @@
+{
+  "is_error": false,
+  "structured": {
+    "degraded": true,
+    "results": [
+      {
+        "id": "<id-5>",
+        "kind": "decision",
+        "project": "be",
+        "score": 0.016393,
+        "snippet": "The assistant in the mobile app depends on exact WebSocket action names",
+        "status": "superseded",
+        "title": "WS-экшены assistant-gateway — контракт мобильного ассистента"
+      },
+      {
+        "id": "<id-8>",
+        "kind": "decision",
+        "project": "be",
+        "score": 0.016129,
+        "snippet": "Names and payload shapes are both contract.",
+        "status": "active",
+        "title": "WS-экшены и JSON-схемы assistant-gateway — контракт ассистента"
+      }
+    ]
+  }
+}

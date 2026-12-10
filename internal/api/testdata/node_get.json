@@ -1,0 +1,60 @@
+{
+  "body": {
+    "edges": [
+      {
+        "created_at": "<time>",
+        "direction": "out",
+        "from_id": "<id-5>",
+        "peer": {
+          "id": "<id-2>",
+          "kind": "project",
+          "status": "active",
+          "title": "be"
+        },
+        "to_id": "<id-2>",
+        "type": "belongs_to"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "user",
+        "direction": "out",
+        "from_id": "<id-5>",
+        "id": "<id-13>",
+        "peer": {
+          "id": "<id-3>",
+          "kind": "project",
+          "status": "active",
+          "title": "mobile"
+        },
+        "to_id": "<id-3>",
+        "type": "affects"
+      }
+    ],
+    "node": {
+      "attrs": {
+        "decided_at": "<date>"
+      },
+      "body": "Treat WS actions as a contract.\nChange them together with the app.",
+      "component_id": null,
+      "created_at": "<time>",
+      "created_by": "user",
+      "embedding_status": "pending",
+      "id": "<id-5>",
+      "kind": "decision",
+      "project_id": "<id-2>",
+      "status": "active",
+      "summary": "Treat WS actions as a contract.",
+      "tags": [
+        "ws"
+      ],
+      "title": "WS actions of the bridge are a contract of the mobile assistant",
+      "updated_at": "<time>",
+      "valid_from": "<time>",
+      "valid_to": null,
+      "version": 1
+    },
+    "project": "be"
+  },
+  "status": 200
+}

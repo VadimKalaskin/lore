@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "invalid input: node <id-1> is superseded; only active nodes can be superseded"
+    }
+  },
+  "status": 409
+}

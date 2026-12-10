@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: depth 4 exceeds the maximum of 3"
+  ]
+}

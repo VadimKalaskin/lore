@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "forbidden_host",
+      "message": "host evil.example:7777 is not a loopback address"
+    }
+  },
+  "status": 403
+}

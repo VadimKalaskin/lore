@@ -1,0 +1,102 @@
+{
+  "is_error": false,
+  "structured": {
+    "edges": [
+      {
+        "created_at": "<time>",
+        "direction": "out",
+        "from_id": "<id-8>",
+        "peer": {
+          "id": "<id-9>",
+          "kind": "component",
+          "status": "active",
+          "title": "src/bridge"
+        },
+        "to_id": "<id-9>",
+        "type": "belongs_to"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "agent:be",
+        "direction": "out",
+        "from_id": "<id-8>",
+        "id": "<id-10>",
+        "peer": {
+          "id": "<id-7>",
+          "kind": "project",
+          "status": "active",
+          "title": "mobile"
+        },
+        "to_id": "<id-7>",
+        "type": "affects"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "agent:be",
+        "direction": "out",
+        "from_id": "<id-8>",
+        "id": "<id-11>",
+        "peer": {
+          "id": "<id-5>",
+          "kind": "decision",
+          "status": "superseded",
+          "title": "WS-экшены assistant-gateway — контракт мобильного ассистента"
+        },
+        "to_id": "<id-5>",
+        "type": "supersedes"
+      }
+    ],
+    "history": [
+      {
+        "changed_by": "agent:be",
+        "created_at": "<time>",
+        "reason": "supersedes <id-5>: payload shapes are part of the contract too",
+        "snapshot": {
+          "attrs": {},
+          "body": "Names and payload shapes are both contract.",
+          "component_id": "<id-9>",
+          "confidence": null,
+          "created_at": "<time>",
+          "created_by": "agent:be",
+          "embedding_status": "pending",
+          "evidence": "",
+          "id": "<id-8>",
+          "kind": "decision",
+          "project_id": "<id-12>",
+          "status": "active",
+          "summary": "Names and payload shapes are both contract.",
+          "tags": [],
+          "title": "WS-экшены и JSON-схемы assistant-gateway — контракт ассистента",
+          "update_of": null,
+          "updated_at": "<time>",
+          "valid_from": "<time>",
+          "valid_to": null,
+          "version": 1
+        },
+        "version": 1
+      }
+    ],
+    "node": {
+      "attrs": {},
+      "body": "Names and payload shapes are both contract.",
+      "component_id": "<id-9>",
+      "created_at": "<time>",
+      "created_by": "agent:be",
+      "embedding_status": "pending",
+      "id": "<id-8>",
+      "kind": "decision",
+      "project_id": "<id-12>",
+      "status": "active",
+      "summary": "Names and payload shapes are both contract.",
+      "tags": [],
+      "title": "WS-экшены и JSON-схемы assistant-gateway — контракт ассистента",
+      "updated_at": "<time>",
+      "valid_from": "<time>",
+      "valid_to": null,
+      "version": 1
+    },
+    "project": "be"
+  }
+}

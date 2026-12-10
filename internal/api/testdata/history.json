@@ -1,0 +1,26 @@
+{
+  "body": {
+    "items": [
+      {
+        "changed_by": "user",
+        "changed_fields": [
+          "attrs.consequences",
+          "body"
+        ],
+        "created_at": "<time>",
+        "reason": "clarified",
+        "version": 2
+      },
+      {
+        "changed_by": "user",
+        "changed_fields": [],
+        "created_at": "<time>",
+        "reason": "remember",
+        "version": 1
+      }
+    ],
+    "next_cursor": null,
+    "total": 2
+  },
+  "status": 200
+}

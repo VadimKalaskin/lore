@@ -1,0 +1,92 @@
+{
+  "body": {
+    "categories": [
+      "code_style",
+      "commit_style",
+      "branching",
+      "naming",
+      "api_contract",
+      "testing",
+      "security",
+      "review",
+      "deploy",
+      "docs",
+      "tooling",
+      "other"
+    ],
+    "conflict_count": 1,
+    "rows": [
+      {
+        "cells": {},
+        "project": null,
+        "project_id": null
+      },
+      {
+        "cells": {
+          "commit_style": {
+            "conflict": true,
+            "conflicts": [
+              {
+                "category": "commit_style",
+                "ids": [
+                  "<id-8>",
+                  "<id-9>"
+                ],
+                "key": "commit.prefix",
+                "level": "project"
+              }
+            ],
+            "inherited": false,
+            "items": [
+              {
+                "enforcement": "must",
+                "id": "<id-9>",
+                "key": "commit.prefix",
+                "level": "project",
+                "overrides": [
+                  "<id-6>"
+                ],
+                "rule": "Prefix commits with the ACME ticket",
+                "state": "overrides",
+                "title": "Prefix commits with the ACME ticket"
+              },
+              {
+                "enforcement": "must",
+                "id": "<id-8>",
+                "key": "commit.prefix",
+                "level": "project",
+                "overrides": [
+                  "<id-6>"
+                ],
+                "rule": "Start every commit message with the Jira ticket key",
+                "state": "overrides",
+                "title": "Start every commit message with the Jira ticket key"
+              }
+            ],
+            "overridden": true
+          },
+          "testing": {
+            "conflict": false,
+            "conflicts": [],
+            "inherited": false,
+            "items": [
+              {
+                "component": "src/bridge",
+                "enforcement": "must",
+                "id": "<id-10>",
+                "level": "component",
+                "rule": "Run go vet in the bridge",
+                "state": "component",
+                "title": "Run go vet in the bridge"
+              }
+            ],
+            "overridden": false
+          }
+        },
+        "project": "be",
+        "project_id": "<id-2>"
+      }
+    ]
+  },
+  "status": 200
+}

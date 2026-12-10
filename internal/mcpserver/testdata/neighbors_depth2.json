@@ -1,0 +1,123 @@
+{
+  "is_error": false,
+  "structured": {
+    "edges": [
+      {
+        "created_at": "<time>",
+        "from_id": "<id-8>",
+        "to_id": "<id-9>",
+        "type": "belongs_to"
+      },
+      {
+        "created_at": "<time>",
+        "from_id": "<id-9>",
+        "to_id": "<id-12>",
+        "type": "belongs_to"
+      },
+      {
+        "created_at": "<time>",
+        "from_id": "<id-5>",
+        "to_id": "<id-9>",
+        "type": "belongs_to"
+      },
+      {
+        "created_at": "<time>",
+        "from_id": "<id-3>",
+        "to_id": "<id-7>",
+        "type": "belongs_to"
+      },
+      {
+        "created_at": "<time>",
+        "from_id": "<id-6>",
+        "to_id": "<id-9>",
+        "type": "belongs_to"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "agent:be",
+        "from_id": "<id-5>",
+        "id": "<id-13>",
+        "to_id": "<id-7>",
+        "type": "affects"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "agent:be",
+        "from_id": "<id-8>",
+        "id": "<id-10>",
+        "to_id": "<id-7>",
+        "type": "affects"
+      },
+      {
+        "attrs": {},
+        "created_at": "<time>",
+        "created_by": "agent:be",
+        "from_id": "<id-8>",
+        "id": "<id-11>",
+        "to_id": "<id-5>",
+        "type": "supersedes"
+      }
+    ],
+    "nodes": [
+      {
+        "component_id": "<id-9>",
+        "id": "<id-8>",
+        "kind": "decision",
+        "project_id": "<id-12>",
+        "status": "active",
+        "title": "WS-экшены и JSON-схемы assistant-gateway — контракт ассистента"
+      },
+      {
+        "component_id": null,
+        "id": "<id-9>",
+        "kind": "component",
+        "project_id": "<id-12>",
+        "status": "active",
+        "title": "src/bridge"
+      },
+      {
+        "component_id": null,
+        "id": "<id-7>",
+        "kind": "project",
+        "project_id": null,
+        "status": "active",
+        "title": "mobile"
+      },
+      {
+        "component_id": "<id-9>",
+        "id": "<id-5>",
+        "kind": "decision",
+        "project_id": "<id-12>",
+        "status": "superseded",
+        "title": "WS-экшены assistant-gateway — контракт мобильного ассистента"
+      },
+      {
+        "component_id": null,
+        "id": "<id-12>",
+        "kind": "project",
+        "project_id": null,
+        "status": "active",
+        "title": "be"
+      },
+      {
+        "component_id": null,
+        "id": "<id-3>",
+        "kind": "convention",
+        "project_id": "<id-7>",
+        "status": "active",
+        "title": "Keep flutter tests green"
+      },
+      {
+        "component_id": "<id-9>",
+        "id": "<id-6>",
+        "kind": "note",
+        "project_id": "<id-12>",
+        "status": "draft",
+        "title": "Bridge WS auth closes with 1008"
+      }
+    ],
+    "truncated": false
+  }
+}

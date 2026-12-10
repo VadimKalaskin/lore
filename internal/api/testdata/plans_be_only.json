@@ -1,0 +1,27 @@
+{
+  "body": {
+    "columns": [
+      {
+        "plan_status": "idea",
+        "plans": []
+      },
+      {
+        "plan_status": "active",
+        "plans": []
+      },
+      {
+        "plan_status": "paused",
+        "plans": []
+      },
+      {
+        "plan_status": "done",
+        "plans": []
+      },
+      {
+        "plan_status": "dropped",
+        "plans": []
+      }
+    ]
+  },
+  "status": 200
+}

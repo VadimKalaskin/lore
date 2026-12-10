@@ -1,0 +1,9 @@
+{
+  "body": {
+    "draft_id": "<id-2>",
+    "id": "<id-3>",
+    "status": "active",
+    "version": 2
+  },
+  "status": 200
+}

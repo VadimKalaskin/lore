@@ -1,0 +1,108 @@
+{
+  "body": {
+    "categories": [
+      "code_style",
+      "commit_style",
+      "branching",
+      "naming",
+      "api_contract",
+      "testing",
+      "security",
+      "review",
+      "deploy",
+      "docs",
+      "tooling",
+      "other"
+    ],
+    "change_types": [
+      "api_contract",
+      "schema",
+      "dependency",
+      "infra",
+      "behavior"
+    ],
+    "commitment_groups": [
+      "overdue",
+      "this_week",
+      "later",
+      "no_due",
+      "done"
+    ],
+    "commitment_statuses": [
+      "open",
+      "done",
+      "cancelled"
+    ],
+    "directions": [
+      "i_owe",
+      "owed_to_me"
+    ],
+    "edge_types": [
+      "belongs_to",
+      "supersedes",
+      "relates_to",
+      "depends_on",
+      "implements",
+      "affects",
+      "derived_from",
+      "contradicts"
+    ],
+    "kinds": [
+      "project",
+      "component",
+      "decision",
+      "convention",
+      "plan",
+      "commitment",
+      "change",
+      "note",
+      "term",
+      "ticket",
+      "commit",
+      "source"
+    ],
+    "limits": {
+      "context_default_max_tokens": 4000,
+      "graph_max_depth": 2,
+      "graph_max_nodes": 500,
+      "search_max_limit": 50
+    },
+    "note_types": [
+      "gotcha",
+      "fact",
+      "howto"
+    ],
+    "origins": [
+      "manual",
+      "session",
+      "call",
+      "chat"
+    ],
+    "plan_statuses": [
+      "idea",
+      "active",
+      "paused",
+      "done",
+      "dropped"
+    ],
+    "statuses": [
+      "draft",
+      "active",
+      "superseded",
+      "archived",
+      "rejected"
+    ],
+    "version": "test",
+    "writable_kinds": [
+      "component",
+      "decision",
+      "convention",
+      "plan",
+      "commitment",
+      "change",
+      "note",
+      "term"
+    ]
+  },
+  "status": 200
+}

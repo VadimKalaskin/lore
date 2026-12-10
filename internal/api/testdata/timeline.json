@@ -1,0 +1,37 @@
+{
+  "body": {
+    "bucket": null,
+    "from": "<time>",
+    "lanes": [
+      {
+        "commit_buckets": null,
+        "items": [
+          {
+            "at": "<time>",
+            "id": "<id-5>",
+            "kind": "decision",
+            "status": "active",
+            "title": "WS actions of the bridge are a contract of the mobile assistant"
+          },
+          {
+            "at": "<time>",
+            "hash": "a1b2c3d",
+            "id": "<id-16>",
+            "kind": "commit",
+            "merge": false,
+            "status": "active",
+            "ticket_keys": [
+              "ACME-306"
+            ],
+            "title": "ACME-306 fix ws reconnect"
+          }
+        ],
+        "project": "be",
+        "project_id": "<id-2>"
+      }
+    ],
+    "to": "<time>",
+    "truncated": false
+  },
+  "status": 200
+}

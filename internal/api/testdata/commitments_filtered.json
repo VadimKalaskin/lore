@@ -1,0 +1,51 @@
+{
+  "body": {
+    "counterparties": [
+      "Marat",
+      "Aidos",
+      "HR"
+    ],
+    "groups": [
+      {
+        "group": "overdue",
+        "items": []
+      },
+      {
+        "group": "this_week",
+        "items": [
+          {
+            "commitment_status": "open",
+            "counterparty": "Marat",
+            "direction": "i_owe",
+            "done_at": null,
+            "due": "<date>",
+            "group": "this_week",
+            "id": "<id-2>",
+            "origin": "manual",
+            "overdue": false,
+            "project": "be",
+            "project_id": "<id-3>",
+            "summary": "Marat — Review the gateway PR — <date>",
+            "title": "Review the gateway PR",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "group": "later",
+        "items": []
+      },
+      {
+        "group": "no_due",
+        "items": []
+      },
+      {
+        "group": "done",
+        "items": []
+      }
+    ],
+    "overdue": 0
+  },
+  "status": 200
+}

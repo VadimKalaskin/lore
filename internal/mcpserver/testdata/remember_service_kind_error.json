@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: kind commit is created by the system and cannot be written; writable kinds: component, decision, convention, plan, commitment, change, note, term"
+  ]
+}

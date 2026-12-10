@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "unknown node action \"explode\"; use :supersede or :archive"
+    }
+  },
+  "status": 404
+}

@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "method_not_allowed",
+      "message": "DELETE is not allowed on /api/v1/nodes; use GET, POST"
+    }
+  },
+  "status": 405
+}

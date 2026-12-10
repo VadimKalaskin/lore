@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: unknown project \"nope\"; pass the absolute cwd or one of: be, mobile"
+  ]
+}

@@ -1,0 +1,27 @@
+# Only PostgreSQL runs in Docker; `lore serve` runs natively (launchd) because
+# it needs direct access to the repositories and ~/.claude.
+name: lore
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: lore-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lore
+      POSTGRES_PASSWORD: lore
+      POSTGRES_DB: lore
+    ports:
+      # Loopback only, non-standard port to avoid clashing with project databases.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - lore-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lore -d lore"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  lore-pgdata:
+    name: lore-pgdata

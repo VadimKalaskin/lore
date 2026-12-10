@@ -1,0 +1,79 @@
+{
+  "body": {
+    "edges": [
+      {
+        "affects": {
+          "breaking_changes": 1,
+          "changes": 1,
+          "decisions": 1,
+          "last_at": "<time>",
+          "node_ids": [
+            "<id-4>",
+            "<id-5>"
+          ]
+        },
+        "depends_on": false,
+        "from_id": "<id-2>",
+        "to_id": "<id-3>"
+      }
+    ],
+    "level": "component",
+    "nodes": [
+      {
+        "affected_by_global": {
+          "change": 0,
+          "decision": 0
+        },
+        "counts": {
+          "change": 1,
+          "decision": 1
+        },
+        "id": "<id-2>",
+        "kind": "project",
+        "project_id": null,
+        "slug": "be",
+        "stack": [
+          "php"
+        ],
+        "title": "be"
+      },
+      {
+        "affected_by_global": {
+          "change": 0,
+          "decision": 0
+        },
+        "counts": {
+          "change": 0,
+          "decision": 0
+        },
+        "id": "<id-1>",
+        "kind": "component",
+        "project_id": "<id-2>",
+        "slug": "be/src/bridge",
+        "stack": [
+          "go"
+        ],
+        "title": "src/bridge"
+      },
+      {
+        "affected_by_global": {
+          "change": 0,
+          "decision": 0
+        },
+        "counts": {
+          "change": 0,
+          "decision": 0
+        },
+        "id": "<id-3>",
+        "kind": "project",
+        "project_id": null,
+        "slug": "mobile",
+        "stack": [
+          "flutter"
+        ],
+        "title": "mobile"
+      }
+    ]
+  },
+  "status": 200
+}

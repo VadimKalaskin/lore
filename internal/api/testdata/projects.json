@@ -1,0 +1,55 @@
+{
+  "body": {
+    "items": [
+      {
+        "components": [
+          {
+            "id": "<id-1>",
+            "path": "src/bridge",
+            "stack": [
+              "go"
+            ],
+            "title": "src/bridge"
+          }
+        ],
+        "counts": {
+          "change": 1,
+          "commit": 1,
+          "component": 1,
+          "convention": 4,
+          "decision": 1,
+          "draft": 3
+        },
+        "default_branch": "staging",
+        "id": "<id-2>",
+        "paths": [
+          "<root>/be"
+        ],
+        "slug": "be",
+        "stack": [
+          "php"
+        ],
+        "status": "active",
+        "title": "be"
+      },
+      {
+        "components": [],
+        "counts": {
+          "plan": 2
+        },
+        "default_branch": "master",
+        "id": "<id-3>",
+        "paths": [
+          "<root>/mobile"
+        ],
+        "slug": "mobile",
+        "stack": [
+          "flutter"
+        ],
+        "status": "active",
+        "title": "mobile"
+      }
+    ]
+  },
+  "status": 200
+}

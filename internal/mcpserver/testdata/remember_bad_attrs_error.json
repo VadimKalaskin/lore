@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: attrs for kind convention: category \"style\" is invalid; one of: code_style, commit_style, branching, naming, api_contract, testing, security, review, deploy, docs, tooling, other"
+  ]
+}

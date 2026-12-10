@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "invalid input: attrs for kind commitment: counterparty is required"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "no API endpoint /api/v1/nope"
+    }
+  },
+  "status": 404
+}

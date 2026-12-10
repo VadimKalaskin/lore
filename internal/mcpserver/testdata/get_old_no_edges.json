@@ -1,0 +1,32 @@
+{
+  "is_error": false,
+  "structured": {
+    "node": {
+      "attrs": {
+        "consequences": "Flutter app changes ship in the same task.",
+        "decided_at": "<date>",
+        "decision": "Treat WS actions as a contract; change them together with the app."
+      },
+      "body": "The assistant in the mobile app depends on exact WebSocket action names and JSON shapes.",
+      "component_id": "<id-9>",
+      "created_at": "<time>",
+      "created_by": "agent:be",
+      "embedding_status": "pending",
+      "id": "<id-5>",
+      "kind": "decision",
+      "project_id": "<id-12>",
+      "status": "superseded",
+      "summary": "The assistant in the mobile app depends on exact WebSocket action names and JSON shapes.",
+      "tags": [
+        "ws",
+        "contract"
+      ],
+      "title": "WS-экшены assistant-gateway — контракт мобильного ассистента",
+      "updated_at": "<time>",
+      "valid_from": "<time>",
+      "valid_to": "<time>",
+      "version": 3
+    },
+    "project": "be"
+  }
+}

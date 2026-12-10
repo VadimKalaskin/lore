@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "validating \"arguments\": validating root: required: missing properties: [\"body\"]"
+  ]
+}

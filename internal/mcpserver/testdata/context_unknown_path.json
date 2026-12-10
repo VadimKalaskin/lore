@@ -1,0 +1,18 @@
+{
+  "is_error": false,
+  "structured": {
+    "component": null,
+    "max_tokens": 4000,
+    "project": null,
+    "tokens": 76,
+    "truncated": false
+  },
+  "text": [
+    "# Lore context",
+    "No registered project for `/not/a/repo`; showing global knowledge only.",
+    "",
+    "## Conventions — must",
+    "- [review] Never commit or push without explicit user approval _(global; id: <id-1>)_",
+    ""
+  ]
+}

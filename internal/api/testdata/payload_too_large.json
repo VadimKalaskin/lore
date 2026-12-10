@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "payload_too_large",
+      "message": "request body is larger than 1048576 bytes"
+    }
+  },
+  "status": 413
+}

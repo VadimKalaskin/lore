@@ -1,0 +1,17 @@
+{
+  "is_error": false,
+  "structured": {
+    "degraded": true,
+    "results": [
+      {
+        "id": "<id-8>",
+        "kind": "decision",
+        "project": "be",
+        "score": 0.016393,
+        "snippet": "Names and payload shapes are both contract.",
+        "status": "active",
+        "title": "WS-экшены и JSON-схемы assistant-gateway — контракт ассистента"
+      }
+    ]
+  }
+}

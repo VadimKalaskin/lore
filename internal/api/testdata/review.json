@@ -1,0 +1,154 @@
+{
+  "body": {
+    "counts": {
+      "convention": 1,
+      "decision": 1,
+      "note": 2
+    },
+    "items": [
+      {
+        "draft": {
+          "attrs": {
+            "note_type": "fact"
+          },
+          "body": "Never store state in Redis.",
+          "component_id": null,
+          "confidence": 0.9,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "Redis у нас только кэш",
+          "id": "<id-17>",
+          "kind": "note",
+          "project": "be",
+          "project_id": "<id-2>",
+          "status": "draft",
+          "summary": "Never store state in Redis.",
+          "tags": [],
+          "title": "Redis is only a cache",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-18>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "update_of": null
+      },
+      {
+        "draft": {
+          "attrs": {
+            "category": "commit_style",
+            "enforcement": "must",
+            "rule": "Start every commit message with the Jira key"
+          },
+          "body": "dup",
+          "component_id": null,
+          "confidence": 0.6,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "commits start with ACME-xxx",
+          "id": "<id-19>",
+          "kind": "convention",
+          "project": "be",
+          "project_id": "<id-2>",
+          "status": "draft",
+          "summary": "Start every commit message with the Jira key",
+          "tags": [],
+          "title": "Start every commit message with the Jira key",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [
+          {
+            "id": "<id-8>",
+            "kind": "convention",
+            "similarity": "<n>",
+            "status": "active",
+            "title": "Start every commit message with the Jira ticket key"
+          }
+        ],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-18>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "update_of": null
+      },
+      {
+        "draft": {
+          "attrs": {},
+          "body": "Payload shapes too.",
+          "component_id": null,
+          "confidence": null,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "payloads are contract too",
+          "id": "<id-20>",
+          "kind": "decision",
+          "project": "be",
+          "project_id": "<id-2>",
+          "status": "draft",
+          "summary": "Payload shapes too.",
+          "tags": [],
+          "title": "WS payloads are part of the contract",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-18>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "update_of": null
+      },
+      {
+        "draft": {
+          "attrs": {
+            "note_type": "fact"
+          },
+          "body": "noise",
+          "component_id": null,
+          "confidence": null,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "just thinking aloud",
+          "id": "<id-21>",
+          "kind": "note",
+          "project": null,
+          "project_id": null,
+          "status": "draft",
+          "summary": "noise",
+          "tags": [],
+          "title": "Some musing",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-18>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "update_of": null
+      }
+    ],
+    "next_cursor": null,
+    "total": 4
+  },
+  "status": 200
+}

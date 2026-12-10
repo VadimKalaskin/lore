@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "invalid input: patch: json: unknown field \"titel\" (allowed fields: title, summary, body, tags, attrs, status)"
+    }
+  },
+  "status": 400
+}

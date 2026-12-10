@@ -1,0 +1,12 @@
+{
+  "body": {
+    "error": {
+      "code": "version_conflict",
+      "details": {
+        "current_version": 2
+      },
+      "message": "invalid input: node <id-1> is at version 2, not 1: it was changed meanwhile; reload and retry"
+    }
+  },
+  "status": 409
+}

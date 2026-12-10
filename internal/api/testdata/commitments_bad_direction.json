@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "invalid input: direction \"mine\" is not one of i_owe, owed_to_me"
+    }
+  },
+  "status": 400
+}

@@ -1,0 +1,42 @@
+{
+  "body": {
+    "depth": 1,
+    "edges": [
+      {
+        "created_at": "<time>",
+        "from_id": "<id-1>",
+        "to_id": "<id-2>",
+        "type": "belongs_to"
+      }
+    ],
+    "focus": "<id-2>",
+    "nodes": [
+      {
+        "component_id": null,
+        "degree": "<n>",
+        "hidden_neighbors": "<n>",
+        "hop": 0,
+        "id": "<id-2>",
+        "kind": "project",
+        "project": "be",
+        "project_id": null,
+        "status": "active",
+        "title": "be"
+      },
+      {
+        "component_id": null,
+        "degree": "<n>",
+        "hidden_neighbors": "<n>",
+        "hop": 1,
+        "id": "<id-1>",
+        "kind": "component",
+        "project": "be",
+        "project_id": "<id-2>",
+        "status": "active",
+        "title": "src/bridge"
+      }
+    ],
+    "truncated": true
+  },
+  "status": 200
+}

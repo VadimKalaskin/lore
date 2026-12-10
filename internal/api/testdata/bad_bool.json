@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "include_inactive",
+      "message": "invalid input: include_inactive must be true or false, got \"yes\""
+    }
+  },
+  "status": 400
+}

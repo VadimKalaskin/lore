@@ -1,0 +1,22 @@
+{
+  "is_error": false,
+  "structured": {
+    "component": null,
+    "max_tokens": 4000,
+    "project": "mobile",
+    "tokens": 193,
+    "truncated": false
+  },
+  "text": [
+    "# Lore context: mobile",
+    "Project `mobile` (id: <id-7>) — stack: dart, flutter; default branch: master.",
+    "",
+    "## Conventions — must",
+    "- [testing] Keep flutter tests green _(project; id: <id-3>)_",
+    "- [review] Never commit or push without explicit user approval _(global; id: <id-1>)_",
+    "",
+    "## Decisions",
+    "- WS-экшены assistant-gateway — контракт мобильного ассистента — Treat WS actions as a contract; change them together with the app. _(id: <id-5>; project: be; <date>)_",
+    ""
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "invalid input: pass exactly one of focus (node id) or project (slug or path)"
+    }
+  },
+  "status": 400
+}

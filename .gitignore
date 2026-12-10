@@ -1,0 +1,15 @@
+/bin/
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+*.test
+*.out
+.env*
+*.dump
+.DS_Store
+/.idea/
+
+# Local agent and editor state
+/.claude/
+/.vscode/
+/config.local.yaml

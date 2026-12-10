@@ -1,0 +1,17 @@
+{
+  "body": {
+    "degraded": true,
+    "results": [
+      {
+        "id": "<id-5>",
+        "kind": "decision",
+        "project": "be",
+        "score": "<n>",
+        "snippet": "Treat WS actions as a contract. Change them together with",
+        "status": "active",
+        "title": "WS actions of the bridge are a contract of the mobile assistant"
+      }
+    ]
+  },
+  "status": 200
+}

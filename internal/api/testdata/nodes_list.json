@@ -1,0 +1,37 @@
+{
+  "body": {
+    "items": [
+      {
+        "component_id": null,
+        "created_at": "<time>",
+        "id": "<id-9>",
+        "kind": "convention",
+        "project": "be",
+        "project_id": "<id-2>",
+        "status": "active",
+        "summary": "Prefix commits with the ACME ticket",
+        "tags": [],
+        "title": "Prefix commits with the ACME ticket",
+        "updated_at": "<time>",
+        "version": 1
+      },
+      {
+        "component_id": "<id-1>",
+        "created_at": "<time>",
+        "id": "<id-10>",
+        "kind": "convention",
+        "project": "be",
+        "project_id": "<id-2>",
+        "status": "active",
+        "summary": "Run go vet in the bridge",
+        "tags": [],
+        "title": "Run go vet in the bridge",
+        "updated_at": "<time>",
+        "version": 1
+      }
+    ],
+    "next_cursor": "<cursor>",
+    "total": 5
+  },
+  "status": 200
+}

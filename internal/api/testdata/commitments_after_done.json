@@ -1,0 +1,51 @@
+{
+  "body": {
+    "counterparties": [
+      "Marat",
+      "Aidos",
+      "HR"
+    ],
+    "groups": [
+      {
+        "group": "overdue",
+        "items": []
+      },
+      {
+        "group": "this_week",
+        "items": []
+      },
+      {
+        "group": "later",
+        "items": []
+      },
+      {
+        "group": "no_due",
+        "items": []
+      },
+      {
+        "group": "done",
+        "items": [
+          {
+            "commitment_status": "done",
+            "counterparty": "Aidos",
+            "direction": "i_owe",
+            "done_at": "<time>",
+            "due": "<date>",
+            "group": "done",
+            "id": "<id-1>",
+            "origin": "manual",
+            "overdue": false,
+            "project": null,
+            "project_id": null,
+            "summary": "Aidos — Send the Q3 report — <date>",
+            "title": "Send the Q3 report",
+            "updated_at": "<time>",
+            "version": 2
+          }
+        ]
+      }
+    ],
+    "overdue": 0
+  },
+  "status": 200
+}

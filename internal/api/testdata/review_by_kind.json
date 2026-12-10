@@ -1,0 +1,57 @@
+{
+  "body": {
+    "counts": {
+      "convention": 1,
+      "decision": 1,
+      "note": 1
+    },
+    "items": [
+      {
+        "draft": {
+          "attrs": {
+            "category": "commit_style",
+            "enforcement": "must",
+            "rule": "Start every commit message with the Jira key"
+          },
+          "body": "dup",
+          "component_id": null,
+          "confidence": 0.6,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "commits start with ACME-xxx",
+          "id": "<id-19>",
+          "kind": "convention",
+          "project": "be",
+          "project_id": "<id-2>",
+          "status": "draft",
+          "summary": "Start every commit message with the Jira key",
+          "tags": [],
+          "title": "Start every commit message with the Jira key",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [
+          {
+            "id": "<id-8>",
+            "kind": "convention",
+            "similarity": "<n>",
+            "status": "active",
+            "title": "Start every commit message with the Jira ticket key"
+          }
+        ],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-18>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "update_of": null
+      }
+    ],
+    "next_cursor": null,
+    "total": 1
+  },
+  "status": 200
+}

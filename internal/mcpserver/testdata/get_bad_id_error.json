@@ -1,0 +1,6 @@
+{
+  "is_error": true,
+  "text": [
+    "id \"42\" is not a UUID; find ids with lore_search"
+  ]
+}

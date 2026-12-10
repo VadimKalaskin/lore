@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "message": "invalid input: unknown project \"bee\"; pass the absolute cwd or one of: be, mobile"
+    }
+  },
+  "status": 400
+}

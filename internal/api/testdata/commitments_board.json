@@ -1,0 +1,105 @@
+{
+  "body": {
+    "counterparties": [
+      "Marat",
+      "Aidos",
+      "HR"
+    ],
+    "groups": [
+      {
+        "group": "overdue",
+        "items": [
+          {
+            "commitment_status": "open",
+            "counterparty": "Aidos",
+            "direction": "i_owe",
+            "done_at": null,
+            "due": "<date>",
+            "group": "overdue",
+            "id": "<id-1>",
+            "origin": "manual",
+            "overdue": true,
+            "project": null,
+            "project_id": null,
+            "summary": "Aidos — Send the Q3 report — <date>",
+            "title": "Send the Q3 report",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "group": "this_week",
+        "items": [
+          {
+            "commitment_status": "open",
+            "counterparty": "Marat",
+            "direction": "i_owe",
+            "done_at": null,
+            "due": "<date>",
+            "group": "this_week",
+            "id": "<id-2>",
+            "origin": "manual",
+            "overdue": false,
+            "project": "be",
+            "project_id": "<id-3>",
+            "summary": "Marat — Review the gateway PR — <date>",
+            "title": "Review the gateway PR",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "group": "later",
+        "items": [
+          {
+            "commitment_status": "open",
+            "counterparty": "Marat",
+            "direction": "owed_to_me",
+            "done_at": null,
+            "due": "<date>",
+            "group": "later",
+            "id": "<id-4>",
+            "origin": "manual",
+            "overdue": false,
+            "project": null,
+            "project_id": null,
+            "summary": "Marat — Share the staging keys — <date>",
+            "title": "Share the staging keys",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "group": "no_due",
+        "items": [
+          {
+            "commitment_status": "open",
+            "counterparty": "HR",
+            "direction": "i_owe",
+            "done_at": null,
+            "due": null,
+            "group": "no_due",
+            "id": "<id-5>",
+            "origin": "manual",
+            "overdue": false,
+            "project": null,
+            "project_id": null,
+            "summary": "HR — Call back about the offer",
+            "title": "Call back about the offer",
+            "updated_at": "<time>",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "group": "done",
+        "items": []
+      }
+    ],
+    "overdue": 1
+  },
+  "status": 200
+}
