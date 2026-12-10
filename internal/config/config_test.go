@@ -87,3 +87,79 @@ func TestValidateRejectsNonLoopback(t *testing.T) {
 		}
 	}
 }
+func TestValidateListenAllowAny(t *testing.T) {
+	cfg := Default()
+	cfg.ListenAllowAny = true
+	for _, addr := range []string{"0.0.0.0:7777", "[::]:7777", ":7777", "127.0.0.1:7777"} {
+		cfg.Listen = addr
+		if err := cfg.Validate(); err != nil {
+			t.Errorf("listen %q with opt-in: %v", addr, err)
+		}
+	}
+	// The opt-in covers the unspecified address only, never a specific
+	// non-loopback IP.
+	for _, addr := range []string{"192.168.1.5:7777", "10.0.0.1:7777", "example.com:7777"} {
+		cfg.Listen = addr
+		if err := cfg.Validate(); err == nil {
+			t.Errorf("listen %q must be rejected even with the opt-in", addr)
+		}
+	}
+}
+
+func TestLoadListenAllowAnyEnv(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nope.yaml")
+	t.Setenv(EnvDatabaseURL, "")
+	t.Setenv(EnvListen, "0.0.0.0:7777")
+
+	t.Setenv(EnvListenAllowAny, "")
+	if _, err := Load(path); err == nil {
+		t.Fatal("0.0.0.0 without the opt-in must be rejected")
+	}
+	t.Setenv(EnvListenAllowAny, "0")
+	if _, err := Load(path); err == nil {
+		t.Fatal("0.0.0.0 with the opt-in disabled must be rejected")
+	}
+	t.Setenv(EnvListenAllowAny, "yes please")
+	if _, err := Load(path); err == nil {
+		t.Fatal("a non-boolean opt-in must be an error")
+	}
+	t.Setenv(EnvListenAllowAny, "1")
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load with opt-in: %v", err)
+	}
+	if !cfg.ListenAllowAny || cfg.Listen != "0.0.0.0:7777" {
+		t.Fatalf("unexpected cfg: listen=%q allow=%v", cfg.Listen, cfg.ListenAllowAny)
+	}
+}
+
+func TestLoadIgnoresListenAllowAnyInFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	body := "listen: 0.0.0.0:7777\nlisten_allow_any: true\nListenAllowAny: true\n"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(EnvDatabaseURL, "")
+	t.Setenv(EnvListen, "")
+	t.Setenv(EnvListenAllowAny, "")
+	if _, err := Load(path); err == nil {
+		t.Fatal("the opt-in must come from the environment only")
+	}
+}
+
+func TestLoadLogDirAndOllamaEnv(t *testing.T) {
+	t.Setenv(EnvDatabaseURL, "")
+	t.Setenv(EnvListen, "")
+	t.Setenv(EnvLogDir, "-")
+	t.Setenv(EnvOllamaURL, "http://ollama:11434")
+	cfg, err := Load(filepath.Join(t.TempDir(), "nope.yaml"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LogDir != "-" {
+		t.Fatalf("log dir = %q", cfg.LogDir)
+	}
+	if cfg.Ollama.URL != "http://ollama:11434" || cfg.Ollama.Model != "bge-m3" {
+		t.Fatalf("ollama = %+v", cfg.Ollama)
+	}
+}

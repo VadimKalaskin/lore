@@ -73,9 +73,12 @@ func newServeCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// openLog returns a JSON slog logger writing to dir/name and to fallback
-// (stderr) when the log directory cannot be created.
+// openLog returns a JSON slog logger writing to dir/name, or to fallback
+// (stderr) when dir is "-" or the log directory cannot be created.
 func openLog(dir, name string, fallback io.Writer) (*slog.Logger, func(), error) {
+	if dir == "-" {
+		return slog.New(slog.NewJSONHandler(fallback, nil)), func() {}, nil
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return slog.New(slog.NewJSONHandler(fallback, nil)), func() {}, nil
 	}
