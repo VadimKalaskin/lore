@@ -1,4 +1,4 @@
--- One-line node summary for L0 rendering ( detail levels).
+-- One-line node summary for L0 rendering (detail levels, ADR-0003).
 -- Rationale: docs/adr/0003-detail-levels.md. Existing rows are filled by
 -- `lore migrate` right after this migration (Go derivation, store.Migrate).
 

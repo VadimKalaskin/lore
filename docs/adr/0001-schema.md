@@ -39,7 +39,7 @@ Details beyond the sketch:
 4. **`belongs_to` is never stored**: `project_id`/`component_id` are the only source of truth; the
    store synthesises virtual edges in `lore_get` and `lore_neighbors` (zero edge id). The edge `type`
    CHECK excludes it. `supersedes` is only created by the supersede operation, never as a plain link.
-5. **Edge kind rules** ( table) are enforced in Go (`domain.ValidateLink`) when links are written, not in
+5. **Edge kind rules** are enforced in Go (`domain.ValidateLink`) when links are written, not in
    SQL, so errors can explain how to fix the call.
 6. **`tsv`** is a generated column: `russian` + `english` configs over title (weight A), `attrs.rule` +
    `attrs.decision` (B) and body (B). Search ORs query words and ranks with `ts_rank_cd`.

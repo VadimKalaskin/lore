@@ -1,6 +1,6 @@
 // Package extract turns a redacted source (document or condensed session
-// transcript) into knowledge drafts with confidence and verbatim evidence
-// . The default implementation runs `claude -p`.
+// transcript) into knowledge drafts with confidence and verbatim evidence.
+// The default implementation runs `claude -p`.
 package extract
 
 import (

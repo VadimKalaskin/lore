@@ -141,7 +141,7 @@ Every non-2xx API response has this body:
 | 503 | `unavailable` | Database unreachable. Ollama or the extractor being down is **not** an error: search returns `degraded: true` (S6) |
 | 500 | `internal` | Anything else; `message` is generic, details go to the log |
 
-A `200` with `duplicate_candidates` from `POST /nodes` is **not** an error (it mirrors MCP,).
+A `200` with `duplicate_candidates` from `POST /nodes` is **not** an error (it mirrors MCP).
 
 ### 1.5 Pagination
 
@@ -225,13 +225,13 @@ Response `200` — `service.ConventionsResult`, identical to MCP:
 Query (MCP fields): `query` (required), `project?`, `kinds?[]`, `include_inactive?` (default `false`),
 `limit?` (default 10, max 50).
 
-REST-only filters for the Search screen ( "filters by project, kind and status"):
+REST-only filters for the Search screen (filters by project, kind and status):
 
 | Param | Type | Meaning |
 |-------|------|---------|
 | `statuses?[]` | `active\|superseded\|archived` | Exact status filter; overrides `include_inactive` when given |
 | `project_only?` | bool, default `false` | `true` = only nodes of `project` + global ones. Default keeps MCP semantics: all projects, `project` only boosts |
-| `since?` | time | Only nodes updated at or after this time ( filter) |
+| `since?` | time | Only nodes updated at or after this time |
 
 Response `200` — `search.Result`, identical to MCP:
 
