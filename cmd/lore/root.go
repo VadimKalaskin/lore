@@ -7,8 +7,8 @@ import (
 	"github.com/VadimKalaskin/lore/internal/service"
 )
 
-// version is overridden at build time via -ldflags.
-const version = "dev"
+// version is overridden at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 // app carries state shared by subcommands.
 type app struct {

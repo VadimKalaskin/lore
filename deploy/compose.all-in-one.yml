@@ -1,0 +1,107 @@
+# All-in-one stack: lore daemon + PostgreSQL/pgvector (+ optional Ollama).
+#
+#   docker compose -f deploy/compose.all-in-one.yml up -d --build
+#   docker compose -f deploy/compose.all-in-one.yml --profile embeddings up -d   # with Ollama + bge-m3
+#   curl -s http://127.0.0.1:7777/api/v1/health
+#
+# The daemon has no authentication: its port is published on the host's
+# loopback only, and it still rejects non-loopback Host/Origin headers
+# (docs/adr/0007-container-listen.md). Do not change the 127.0.0.1 binding.
+#
+# Limitations: git and Claude Code session ingestion read the repositories
+# and ~/.claude from the filesystem, so they only work for what you mount into
+# the lore container (see the commented volumes below). The `claude` CLI used
+# by the LLM extractor is not in the image. For the full feature set run the
+# binary natively (Homebrew) with deploy/docker-compose.yml for PostgreSQL.
+#
+# Overrides (env or .env next to this file): LORE_PORT, LORE_IMAGE, LORE_VERSION,
+# LORE_DB_PASSWORD, LORE_OLLAMA_URL.
+name: lore-aio
+
+x-lore: &lore
+  image: ${LORE_IMAGE:-ghcr.io/vadimkalaskin/lore:latest}
+  build:
+    context: ..
+    dockerfile: Dockerfile
+    args:
+      VERSION: ${LORE_VERSION:-dev}
+  environment:
+    LORE_DATABASE_URL: postgres://lore:${LORE_DB_PASSWORD:-lore}@postgres:5432/lore?sslmode=disable
+    LORE_OLLAMA_URL: ${LORE_OLLAMA_URL:-http://ollama:11434}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lore
+      POSTGRES_PASSWORD: ${LORE_DB_PASSWORD:-lore}
+      POSTGRES_DB: lore
+    # No published port: only the lore containers reach the database.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lore -d lore"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot schema migration; lore starts only after it succeeds.
+  migrate:
+    <<: *lore
+    command: ["migrate"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  lore:
+    <<: *lore
+    command: ["serve"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      # Host loopback only. Clients on the host send Host: 127.0.0.1:<port>,
+      # which passes the daemon's loopback guard.
+      - "127.0.0.1:${LORE_PORT:-7777}:7777"
+    # Ingestion needs the sources mounted read-only at the same absolute
+    # paths that `lore projects scan` / config roots refer to, e.g.:
+    # volumes:
+    #   - ${HOME}/code:${HOME}/code:ro
+    #   - ${HOME}/.claude:/home/lore/.claude:ro
+    #   - ./config.yaml:/home/lore/.config/lore/config.yaml:ro
+
+  # Optional embeddings (semantic search). Without them search is full-text
+  # only and /api/v1/health reports ollama as unavailable.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["embeddings"]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: ["embeddings"]
+    restart: "no"
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "bge-m3"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  ollama:

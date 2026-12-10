@@ -1,0 +1,74 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove secrets and personal data from logs
+        and knowledge snippets before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. lore ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: lore version
+      description: Output of `lore --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Homebrew
+        - Release archive
+        - Docker image / all-in-one compose
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and architecture
+      placeholder: macOS 15 arm64
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - MCP tools
+        - REST API
+        - Web UI
+        - CLI
+        - Ingestion (git, docs, sessions)
+        - Search / embeddings
+        - Install / launchd / hooks
+        - Other
+  - type: textarea
+    id: doctor
+    attributes:
+      label: lore doctor output
+      description: Output of `lore doctor`, if relevant.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: From the log directory (default ~/Library/Logs/lore) or `docker compose logs lore`.
+      render: text

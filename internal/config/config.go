@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,6 +20,12 @@ const (
 	EnvConfigPath  = "LORE_CONFIG"
 	EnvDatabaseURL = "LORE_DATABASE_URL"
 	EnvListen      = "LORE_LISTEN"
+	EnvLogDir      = "LORE_LOG_DIR"
+	EnvOllamaURL   = "LORE_OLLAMA_URL"
+	// EnvListenAllowAny opts in to listening on the unspecified address
+	// (0.0.0.0 / ::). It exists for containers only, where the port is
+	// published on the host's loopback; see docs/adr/0007-container-listen.md.
+	EnvListenAllowAny = "LORE_LISTEN_ALLOW_ANY"
 )
 
 // Config.
@@ -32,13 +39,20 @@ type Config struct {
 	Ollama          OllamaConfig               `yaml:"ollama"`
 	Extractor       ExtractorConfig            `yaml:"extractor"`
 	SecretsDenylist []string                   `yaml:"secrets_denylist"`
-	LogDir          string                     `yaml:"log_dir"`
-	Backup          BackupConfig               `yaml:"backup"`
+	// LogDir receives lore.log and hooks.log; "-" logs to stderr instead
+	// (useful in containers).
+	LogDir string       `yaml:"log_dir"`
+	Backup BackupConfig `yaml:"backup"`
 
 	// Path is the file the config was read from; Loaded is false when the
 	// file does not exist and pure defaults are in effect.
 	Path   string `yaml:"-"`
 	Loaded bool   `yaml:"-"`
+
+	// ListenAllowAny permits an unspecified listen address (0.0.0.0, ::).
+	// It is set only by $LORE_LISTEN_ALLOW_ANY, never by the config file, so
+	// a stray config line cannot expose the daemon on the network.
+	ListenAllowAny bool `yaml:"-"`
 }
 
 // ProjectOverride is a manual refinement on top of `lore projects scan`.
@@ -139,6 +153,19 @@ func Load(path string) (Config, error) {
 	if v := os.Getenv(EnvListen); v != "" {
 		cfg.Listen = v
 	}
+	if v := os.Getenv(EnvOllamaURL); v != "" {
+		cfg.Ollama.URL = v
+	}
+	if v := os.Getenv(EnvLogDir); v != "" {
+		cfg.LogDir = v
+	}
+	if v := os.Getenv(EnvListenAllowAny); v != "" {
+		allow, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("%s=%q: want a boolean", EnvListenAllowAny, v)
+		}
+		cfg.ListenAllowAny = allow
+	}
 	if err := cfg.expand(); err != nil {
 		return Config{}, err
 	}
@@ -154,8 +181,18 @@ func (c Config) Validate() error {
 	if err != nil {
 		return fmt.Errorf("config listen %q: %w", c.Listen, err)
 	}
-	// the daemon listens on loopback only.
-	if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+	// The daemon listens on loopback only. The container opt-in widens this
+	// to the unspecified address (all interfaces of the container), never to
+	// a specific non-loopback IP; the Host/Origin guard stays in force.
+	ip := net.ParseIP(host)
+	loopback := host == "localhost" || (ip != nil && ip.IsLoopback())
+	anyAddr := host == "" || (ip != nil && ip.IsUnspecified())
+	switch {
+	case loopback:
+	case anyAddr && c.ListenAllowAny:
+	case anyAddr:
+		return fmt.Errorf("config listen %q: only loopback addresses are allowed (set %s=1 inside a container)", c.Listen, EnvListenAllowAny)
+	default:
 		return fmt.Errorf("config listen %q: only loopback addresses are allowed", c.Listen)
 	}
 	if c.DatabaseURL == "" {
