@@ -39,7 +39,7 @@ export function SearchPage({ params }: { params: URLSearchParams }) {
           ref={input}
           class="input grow"
           type="search"
-          placeholder="какие WS actions у ассистента · commit style · …"
+          placeholder="how do I fetch the next page · commit style · …"
           value={text}
           onInput={(e) => setText((e.target as HTMLInputElement).value)}
           aria-label="Search query"

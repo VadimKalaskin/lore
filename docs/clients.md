@@ -63,13 +63,13 @@ The same text `lore install claude` puts into `~/.claude/CLAUDE.md`:
 
 ```markdown
 ## Lore
-- Перед нетривиальной задачей вызови `lore_context` (project = текущий cwd, task = суть задачи).
-- Перед архитектурным выбором проверь `lore_search`: возможно, решение уже принято.
-- Когда пользователь принял решение или ввёл правило — сохрани через `lore_remember`
-  (kind=decision|convention) с обоснованием. Если не уверен, что это решение, — `lore_propose`.
-- Если меняешь контракт между проектами (API, WS-экшены, схемы) — `lore_remember` kind=change
-  c `affects` на зависимые проекты.
-- Не сохраняй секреты, токены, персональные данные.
+- Before a non-trivial task, call `lore_context` (project = current working directory, task = what you are about to do).
+- Before an architectural choice, check `lore_search`: the decision may already have been made.
+- When the user makes a decision or sets a rule, save it with `lore_remember`
+  (kind=decision|convention) including the rationale. If you are not sure it is a decision, use `lore_propose`.
+- When you change a contract between projects (API, events, schemas), save `lore_remember` kind=change
+  with `affects` links to the dependent projects.
+- Never save secrets, tokens or personal data.
 ```
 
 `project` may be a slug or an absolute path; pass the repository path the client is working in.
