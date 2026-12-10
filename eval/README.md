@@ -1,24 +1,37 @@
 # Search evaluation
 
-`queries.yaml` is the golden set for success criteria S4 and S5: 38 RU/EN queries
-over the real database, each with the node titles (or ids) a good search must return.
+`queries.yaml` is the golden set for success criteria S4 and S5: 37 RU/EN queries over the fictional
+Acme demo dataset (`internal/demo`), each with the node titles (or ids) a good search must return.
+Queries are phrased the way an agent asks and do not repeat titles verbatim; a few Russian queries
+target English nodes on purpose, which only vector search can answer.
+
+Run it against a dedicated database (never your real one: the demo refuses to seed a database that
+already holds other nodes unless `--force`):
 
 ```bash
-lore eval                 # recall@5, MRR@10, hit@1; lists imperfect queries with their top 5; exit 1 if recall@5 < 0.8
-lore eval --fts-only      # the same without vectors (what agents get while Ollama is down)
-lore eval context         # lore_context latency (p50/p95/p99) and bundle size; exit 1 if p95 ≥ 300 ms
+lore --config /path/to/demo-config.yaml migrate
+lore --config /path/to/demo-config.yaml demo seed   # 45 nodes: 3 projects, conventions, decisions, changes, plans, ...
+lore --config /path/to/demo-config.yaml eval                 # recall@5, MRR@10, hit@1; lists imperfect queries with their top 5; exit 1 if recall@5 < 0.8
+lore --config /path/to/demo-config.yaml eval --fts-only      # the same without vectors (what agents get while Ollama is down)
+lore --config /path/to/demo-config.yaml eval context         # lore_context latency (p50/p95/p99) and bundle size; exit 1 if p95 ≥ 300 ms
+lore --config /path/to/demo-config.yaml demo reset           # delete every demo-tagged node again
 ```
 
-Results on 2026-10-19 (69 nodes, bge-m3 via Ollama on Apple Silicon):
+The same check runs in the test suite: `go test ./internal/demo` seeds a throwaway
+(testcontainers) PostgreSQL and fails if full-text-only recall@5 drops below 0.85. With a local Ollama
+serving bge-m3, `LORE_DEMO_OLLAMA=http://127.0.0.1:11434 go test ./internal/demo -run Hybrid -v` also
+measures hybrid search.
+
+Results on the demo dataset (bge-m3 via Ollama):
 
 | Run | recall@5 | MRR@10 | hit@1 |
 |-----|----------|--------|-------|
-| hybrid (FTS + vectors, RRF k=60) | 0.974 | 0.808 | 0.684 |
-| `--fts-only` (degraded) | 0.684 | 0.651 | 0.605 |
+| hybrid (FTS + vectors, RRF k=60) | 0.973 | 0.909 | 0.865 |
+| `--fts-only` (degraded) | 0.919 | 0.785 | 0.676 |
 
-`lore eval context` (detail auto): 145 calls, p50 37 ms, p95 49 ms, max 61 ms; largest bundle 740 of 4000
-tokens, 10.9 items per bundle (`--fts-only`: p95 ≈ 11 ms). `--detail l1` shows the same 10.9 items: today's data
-does not fill the budget, so the "auto fits 2× more" criterion is checked by `TestContextAutoFitsTwiceL1`
-(auto 89 items vs l1 43 at 4000 tokens; docs/OPEN_QUESTIONS.md 33).
+Full-text search misses the cross-language queries (e.g. a Russian question about an English commit
+convention) and synonyms it cannot stem ("Postgres"/"Mongo" vs "PostgreSQL"/"MongoDB"); vectors recover
+all but one of them.
 
-When a real search misses, add the query here with the node it should have found, then rerun `lore eval`.
+When a search misses in practice, reproduce it with a demo node and add the query here, then rerun
+`lore eval`. Keep titles in `expect` in sync with `internal/demo/dataset.go`.
