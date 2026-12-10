@@ -8,12 +8,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VadimKalaskin/lore/internal/config"
+	"github.com/VadimKalaskin/lore/internal/install"
 	"github.com/VadimKalaskin/lore/internal/service"
 	"github.com/VadimKalaskin/lore/internal/store"
 )
@@ -79,7 +81,7 @@ func OllamaCheck(cfg config.OllamaConfig, client *http.Client) Check {
 		}
 		resp, err := client.Do(req)
 		if err != nil {
-			return Warn, fmt.Sprintf("unreachable at %s (search will run in degraded FTS mode): %v\ninstall: brew install ollama && ollama pull %s", cfg.URL, err, cfg.Model)
+			return Warn, fmt.Sprintf("unreachable at %s (search will run in degraded FTS mode): %v\ninstall: %s && ollama pull %s", cfg.URL, err, ollamaInstall(runtime.GOOS), cfg.Model)
 		}
 		defer resp.Body.Close()
 		var tags struct {
@@ -97,6 +99,14 @@ func OllamaCheck(cfg config.OllamaConfig, client *http.Client) Check {
 		}
 		return Warn, fmt.Sprintf("model %s not pulled: ollama pull %s", cfg.Model, cfg.Model)
 	}}
+}
+
+// ollamaInstall is the install command suggested for goos.
+func ollamaInstall(goos string) string {
+	if goos == "linux" {
+		return "curl -fsSL https://ollama.com/install.sh | sh"
+	}
+	return "brew install ollama"
 }
 
 // ClaudeCLICheck verifies the `claude` binary used by the extractor exists.
@@ -194,9 +204,50 @@ func LaunchdCheck(home string, loaded func(label string) bool) Check {
 	}}
 }
 
+// SystemdCheck reports whether the systemd user units are installed in
+// unitDir and the daemon and both timers are active. active may be nil (then
+// only the unit files are checked).
+func SystemdCheck(unitDir string, active func(unit string) bool) Check {
+	return Check{Name: "systemd", Run: func(context.Context) (Status, string) {
+		var problems []string
+		for _, unit := range install.SystemdUnits {
+			if _, err := os.Stat(filepath.Join(unitDir, unit)); err != nil {
+				problems = append(problems, unit+" not installed")
+			}
+		}
+		if active != nil {
+			for _, unit := range install.SystemdStartUnits {
+				if !active(unit) {
+					problems = append(problems, unit+" not active")
+				}
+			}
+		}
+		if len(problems) > 0 {
+			return Warn, strings.Join(problems, ", ") + "; run `lore install systemd`"
+		}
+		return OK, "lore.service, lore-sync.timer and lore-backup.timer installed and active"
+	}}
+}
+
+const launchdBackupHint = "check the io.github.vadimkalaskin.lore.backup agent (~/Library/Logs/lore/backup.err.log)"
+
+// BackupHint tells where to look when the daily backup is stale on goos.
+func BackupHint(goos, logDir string) string {
+	if goos == "linux" {
+		return fmt.Sprintf("check lore-backup.timer (`systemctl --user status lore-backup.timer lore-backup.service`, %s)",
+			filepath.Join(logDir, "backup.err.log"))
+	}
+	return launchdBackupHint
+}
+
 // BackupCheck warns when the newest daily dump in dir (lore-YYYYMMDD.dump)
 // is missing or older than two days: the daily agent is not doing its job.
 func BackupCheck(dir string, now time.Time) Check {
+	return BackupCheckHint(dir, now, launchdBackupHint)
+}
+
+// BackupCheckHint is BackupCheck with an OS-specific hint (see BackupHint).
+func BackupCheckHint(dir string, now time.Time, hint string) Check {
 	return Check{Name: "backup", Run: func(context.Context) (Status, string) {
 		matches, err := filepath.Glob(filepath.Join(dir, "lore-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].dump"))
 		if err != nil || len(matches) == 0 {
@@ -211,7 +262,7 @@ func BackupCheck(dir string, now time.Time) Check {
 		age := now.Sub(newest)
 		msg := fmt.Sprintf("%d dumps in %s, newest %s ago", len(matches), dir, age.Round(time.Minute))
 		if age > 48*time.Hour {
-			return Warn, msg + "; check the io.github.vadimkalaskin.lore.backup agent (~/Library/Logs/lore/backup.err.log)"
+			return Warn, msg + "; " + hint
 		}
 		return OK, msg
 	}}

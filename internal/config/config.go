@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -86,9 +87,22 @@ func Default() Config {
 		Ollama:          OllamaConfig{URL: "http://127.0.0.1:11434", Model: "bge-m3"},
 		Extractor:       ExtractorConfig{Type: "claude_cli", MinSessionTurns: 6, DailyLimit: 30, Model: "sonnet", Timeout: 15 * time.Minute},
 		SecretsDenylist: []string{".env*", "*sa.json", "*.pem", "*.key", "id_rsa*"},
-		LogDir:          "~/Library/Logs/lore",
+		LogDir:          DefaultLogDir(runtime.GOOS, os.Getenv),
 		Backup:          BackupConfig{Dir: "~/lore-backups", Container: "lore-postgres", Keep: 14},
 	}
+}
+
+// DefaultLogDir returns the default log_dir for goos: ~/Library/Logs/lore on
+// macOS, ${XDG_STATE_HOME:-~/.local/state}/lore/logs on Linux. A relative
+// XDG_STATE_HOME is ignored, as the XDG spec requires.
+func DefaultLogDir(goos string, getenv func(string) string) string {
+	if goos != "linux" {
+		return "~/Library/Logs/lore"
+	}
+	if x := getenv("XDG_STATE_HOME"); filepath.IsAbs(x) {
+		return filepath.Join(x, "lore", "logs")
+	}
+	return "~/.local/state/lore/logs"
 }
 
 // DefaultPath is ~/.config/lore/config.yaml.

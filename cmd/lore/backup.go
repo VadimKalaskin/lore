@@ -78,9 +78,17 @@ Stop the daemon first so it does not write in between.`,
 			fmt.Fprintf(out, "restore %s (%d bytes, %s)\ninto    %s via container %s\n",
 				path, fi.Size(), fi.ModTime().Format("2006-01-02 15:04"), tg, cfg.Backup.Container)
 			fmt.Fprintln(out, "Everything the dump contains is dropped and recreated in that database.")
-			if launchdLoaded(install.LabelServe) {
-				fmt.Fprintf(out, "Note: the daemon (%s) is running and may write meanwhile; stop it first with\n"+
-					"  launchctl bootout gui/%d/%s\n", install.LabelServe, os.Getuid(), install.LabelServe)
+			switch a.hostOS() {
+			case "darwin":
+				if launchdLoaded(install.LabelServe) {
+					fmt.Fprintf(out, "Note: the daemon (%s) is running and may write meanwhile; stop it first with\n"+
+						"  launchctl bootout gui/%d/%s\n", install.LabelServe, os.Getuid(), install.LabelServe)
+				}
+			case "linux":
+				if systemdActive(install.UnitServe) {
+					fmt.Fprintf(out, "Note: the daemon (%s) is running and may write meanwhile; stop it first with\n"+
+						"  systemctl --user stop %s\n", install.UnitServe, install.UnitServe)
+				}
 			}
 			if !yes {
 				if !install.Confirm(cmd.InOrStdin(), out) {

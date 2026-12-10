@@ -38,6 +38,8 @@ All three run the binary at the path `install` was called with, so run `install 
 (`serve.*.log`, `sync.*.log`, `backup.*.log`). After a reboot the daemon starts by itself; if PostgreSQL is
 not up yet it exits and launchd retries every 15 s.
 
+On Linux the same three jobs run as systemd user units (`bin/lore install systemd`); see [docs/linux.md](docs/linux.md).
+
 Then register repositories and seed the knowledge base:
 
 ```bash
