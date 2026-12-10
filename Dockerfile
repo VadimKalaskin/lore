@@ -4,7 +4,7 @@
 # its own container, see deploy/compose.all-in-one.yml and docs/docker.md.
 
 # --- UI (built once on the build platform; the output is arch-independent)
-FROM --platform=$BUILDPLATFORM node:20-alpine AS web
+FROM --platform=$BUILDPLATFORM node:25-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
