@@ -55,6 +55,7 @@ export function HealthPage(_: { params: URLSearchParams }) {
               <dt>database</dt><dd>{state(r.services.db)}</dd>
               <dt>ollama</dt><dd>{probed(r.services, 'ollama')}</dd>
               <dt>extractor</dt><dd>{probed(r.services, 'extractor')}</dd>
+              <dt>reviewer</dt><dd>{probed(r.services, 'reviewer')}</dd>
               <dt>version</dt><dd>{r.services.version}</dd>
               <dt>uptime</dt><dd>{Math.round(Number(r.services.uptime_s) / 60)} min</dd>
             </dl>
@@ -92,6 +93,31 @@ export function HealthPage(_: { params: URLSearchParams }) {
                 </>
               ) : (
                 <div className="muted">No extractor configured.</div>
+              )
+            }
+          </Section>
+
+          <Section title="Inbox reviewer" value={r.reviewer}>
+            {(v: { type: string; model: string; mode: string; auto_threshold: number; used_today: number; daily_limit: number; pending: Record<string, number> } | null) =>
+              v ? (
+                <>
+                  <div className="stat">{v.used_today} / {v.daily_limit > 0 ? v.daily_limit : '∞'}</div>
+                  {v.daily_limit > 0 && (
+                    <div className="progress"><i style={{ width: `${Math.min(100, (v.used_today / v.daily_limit) * 100)}%`, background: v.used_today >= v.daily_limit ? 'var(--err)' : 'var(--ok)' }} /></div>
+                  )}
+                  <div className="stat-label">
+                    model calls today · {v.type} {v.model} · mode <strong>{v.mode}</strong>
+                    {v.mode === 'auto' && <> (≥ {Math.round(v.auto_threshold * 100)}%)</>}
+                  </div>
+                  {Object.keys(v.pending).length > 0 && (
+                    <div className="muted small" style={{ marginTop: '6px' }}>
+                      open suggestions: {Object.entries(v.pending).map(([k, n]) => `${k} ${n}`).join(' · ')}{' '}
+                      <Link href="/inbox">inbox</Link>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="muted">Reviewer disabled (reviewer.type: noop).</div>
               )
             }
           </Section>

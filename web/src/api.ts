@@ -89,8 +89,28 @@ export interface InboxItem {
   update_of: Node | null;
   duplicates: (Peer & { similarity: number })[];
   links: { type: string; to_id: string; peer: Peer | null }[];
+  suggestion: Suggestion | null;
 }
-export interface Inbox extends Page<InboxItem> { counts: Record<string, number> }
+export type Verdict = 'approve' | 'reject' | 'merge' | 'rescope' | 'needs_human';
+/** The LLM reviewer's verdict on a draft (docs/reviewer.md). */
+export interface Suggestion {
+  verdict: Verdict; confidence: number; reason: string;
+  patch?: { title?: string; summary?: string; body?: string; attrs?: Record<string, unknown> };
+  merge_into: string | null; merge_title?: string; rescope_to: string | null;
+  model: string; prompt_version: string; created_at: string; applied_at: string | null; applied_by: string | null;
+}
+export interface InboxReviewer { model: string; mode: 'suggest' | 'auto'; auto_threshold: number; auto_actions: string[] }
+export interface Inbox extends Page<InboxItem> {
+  counts: Record<string, number>; verdicts: Record<string, number>; reviewer: InboxReviewer | null;
+}
+export interface ApplyResult { draft_id: string; verdict: Verdict; id: string; status: Status; version?: number; project?: string }
+export interface ReopenResult { draft_id: string; status: Status; undone: 'reject' | 'merge' | 'rescope'; project?: string }
+export interface AutoReviewItem {
+  draft_id: string; title: string; kind: Kind; status: Status; project: string | null; verdict: Verdict;
+  confidence: number; reason: string; merge_into: string | null; rescope_to: string | null;
+  applied_at: string; applied_by: string; undoable: boolean;
+}
+export interface AutoReviewHistory { total: number; items: AutoReviewItem[] }
 
 export interface ReviewOutcome { id: string; status: Status; version?: number; draft_id: string }
 export interface BulkOutcome {
@@ -150,8 +170,9 @@ export interface WriteResult {
 }
 
 export interface Health {
-  status: string; db: string; version: string; uptime_s: number; ollama: string; extractor: string;
+  status: string; db: string; version: string; uptime_s: number; ollama: string; extractor: string; reviewer: string;
   ollama_detail?: string; ollama_checked_at?: string; extractor_detail?: string; extractor_checked_at?: string;
+  reviewer_detail?: string; reviewer_checked_at?: string;
 }
 
 type Section<T> = T | { error: ApiErrorBody };
@@ -166,6 +187,10 @@ export interface HealthReport {
   embeddings: Section<{ pending: number; done: number; failed: number; oldest_pending_at: string | null }>;
   queues: Section<{ type: string; queued: number; running: number; failed: number; done_24h: number; oldest_queued_at: string | null; last_error: string | null }[]>;
   extractor_budget: Section<{ used_today: number; daily_limit: number } | null>;
+  reviewer: Section<{
+    type: string; model: string; mode: string; auto_threshold: number; used_today: number; daily_limit: number;
+    pending: Record<string, number>;
+  } | null>;
   sync: Section<{ project: string; project_id: string; path: string; git: { cursor?: string; updated_at: string } | null; docs: { updated_at: string } | null; stale: boolean }[]>;
   conflicts: Section<{ total: number; items: { category: string; key: string; level: string; project: string | null; nodes: Peer[] }[] }>;
   contradictions: Section<{ total: number; items: { edge_id: string; created_at: string; created_by: string; a: Peer & { project: string | null }; b: Peer & { project: string | null } }[] }>;
