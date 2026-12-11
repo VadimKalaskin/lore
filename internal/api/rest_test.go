@@ -482,18 +482,18 @@ func TestRESTCommitments(t *testing.T) {
 		h.ids[name] = str(r.Body["id"])
 	}
 	add("late", map[string]any{"kind": "commitment", "title": "Send the Q3 report", "body": "",
-		"attrs": map[string]any{"counterparty": "Aidos", "due": day(-1)}})
+		"attrs": map[string]any{"counterparty": "Alice", "due": day(-1)}})
 	add("soon", map[string]any{"kind": "commitment", "title": "Review the gateway PR", "body": "", "project": "be",
-		"attrs": map[string]any{"counterparty": "Marat", "due": day(2)}})
+		"attrs": map[string]any{"counterparty": "Bob", "due": day(2)}})
 	add("later", map[string]any{"kind": "commitment", "title": "Share the staging keys", "body": "",
-		"attrs": map[string]any{"counterparty": "Marat", "due": day(30), "direction": "owed_to_me"}})
+		"attrs": map[string]any{"counterparty": "Bob", "due": day(30), "direction": "owed_to_me"}})
 	add("nodue", map[string]any{"kind": "commitment", "title": "Call back about the offer", "body": "",
 		"attrs": map[string]any{"counterparty": "HR"}})
 	add("plan", map[string]any{"kind": "plan", "title": "Write the quarterly plan", "body": "",
 		"attrs": map[string]any{"due": day(5)}})
 
 	h.call("commitments_board", "GET", "/api/v1/commitments", nil)
-	h.call("commitments_filtered", "GET", "/api/v1/commitments?direction=i_owe&counterparty=mar", nil)
+	h.call("commitments_filtered", "GET", "/api/v1/commitments?direction=i_owe&counterparty=bo", nil)
 	h.call("commitments_overdue_badge", "GET", "/api/v1/commitments?status=overdue&limit=1", nil)
 	h.call("commitments_bad_direction", "GET", "/api/v1/commitments?direction=mine", nil)
 	h.call("commitment_done", "PATCH", "/api/v1/nodes/"+h.ids["late"], map[string]any{

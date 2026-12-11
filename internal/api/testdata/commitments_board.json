@@ -1,8 +1,8 @@
 {
   "body": {
     "counterparties": [
-      "Marat",
-      "Aidos",
+      "Bob",
+      "Alice",
       "HR"
     ],
     "groups": [
@@ -11,7 +11,7 @@
         "items": [
           {
             "commitment_status": "open",
-            "counterparty": "Aidos",
+            "counterparty": "Alice",
             "direction": "i_owe",
             "done_at": null,
             "due": "<date>",
@@ -21,7 +21,7 @@
             "overdue": true,
             "project": null,
             "project_id": null,
-            "summary": "Aidos — Send the Q3 report — <date>",
+            "summary": "Alice — Send the Q3 report — <date>",
             "title": "Send the Q3 report",
             "updated_at": "<time>",
             "version": 1
@@ -33,7 +33,7 @@
         "items": [
           {
             "commitment_status": "open",
-            "counterparty": "Marat",
+            "counterparty": "Bob",
             "direction": "i_owe",
             "done_at": null,
             "due": "<date>",
@@ -43,7 +43,7 @@
             "overdue": false,
             "project": "be",
             "project_id": "<id-3>",
-            "summary": "Marat — Review the gateway PR — <date>",
+            "summary": "Bob — Review the gateway PR — <date>",
             "title": "Review the gateway PR",
             "updated_at": "<time>",
             "version": 1
@@ -55,7 +55,7 @@
         "items": [
           {
             "commitment_status": "open",
-            "counterparty": "Marat",
+            "counterparty": "Bob",
             "direction": "owed_to_me",
             "done_at": null,
             "due": "<date>",
@@ -65,7 +65,7 @@
             "overdue": false,
             "project": null,
             "project_id": null,
-            "summary": "Marat — Share the staging keys — <date>",
+            "summary": "Bob — Share the staging keys — <date>",
             "title": "Share the staging keys",
             "updated_at": "<time>",
             "version": 1

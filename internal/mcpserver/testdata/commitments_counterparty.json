@@ -4,7 +4,7 @@
     "items": [
       {
         "commitment_status": "open",
-        "counterparty": "Marat",
+        "counterparty": "Bob",
         "direction": "owed_to_me",
         "done_at": null,
         "due": "<date>",
@@ -13,7 +13,7 @@
         "overdue": false,
         "project": null,
         "project_id": null,
-        "summary": "Marat — Share the staging API keys — <date>",
+        "summary": "Bob — Share the staging API keys — <date>",
         "title": "Share the staging API keys",
         "updated_at": "<time>",
         "version": 1

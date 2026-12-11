@@ -36,14 +36,14 @@ func titles(items []service.CommitmentItem) string {
 func TestCommitmentsListAndFilters(t *testing.T) {
 	w := newWorld(t, service.WithClock(func() time.Time { return p7Now }))
 	ctx := context.Background()
-	report := promise(t, w.svc, "Send the Q3 report", "Aidos", "2026-10-16", "i_owe", "")
-	promise(t, w.svc, "Review the gateway PR", "Marat", "2026-10-21", "i_owe", "be")
-	promise(t, w.svc, "Share the API keys", "Marat", "2026-10-15", "owed_to_me", "")
+	report := promise(t, w.svc, "Send the Q3 report", "Alice", "2026-10-16", "i_owe", "")
+	promise(t, w.svc, "Review the gateway PR", "Bob", "2026-10-21", "i_owe", "be")
+	promise(t, w.svc, "Share the API keys", "Bob", "2026-10-15", "owed_to_me", "")
 	promise(t, w.svc, "Call back about the offer", "HR", "", "i_owe", "")
-	promise(t, w.svc, "Fix mobile push", "Dana", "2026-11-30", "i_owe", "mobile")
+	promise(t, w.svc, "Fix mobile push", "Carol", "2026-11-30", "i_owe", "mobile")
 
 	n, _ := w.svc.Store().GetNode(ctx, report)
-	if n.Summary != "Aidos — Send the Q3 report — 2026-10-16" || n.ProjectID != nil {
+	if n.Summary != "Alice — Send the Q3 report — 2026-10-16" || n.ProjectID != nil {
 		t.Fatalf("summary %q project %v", n.Summary, n.ProjectID)
 	}
 
@@ -63,7 +63,7 @@ func TestCommitmentsListAndFilters(t *testing.T) {
 	if got := titles(list(service.CommitmentsInput{Status: "overdue", Direction: "i_owe"}).Items); got != "Send the Q3 report" {
 		t.Fatalf("overdue i_owe = %s", got)
 	}
-	if got := titles(list(service.CommitmentsInput{Counterparty: "mar"}).Items); got != "Share the API keys, Review the gateway PR" {
+	if got := titles(list(service.CommitmentsInput{Counterparty: "bo"}).Items); got != "Share the API keys, Review the gateway PR" {
 		t.Fatalf("counterparty = %s", got)
 	}
 	if got := titles(list(service.CommitmentsInput{DueBefore: "2026-10-21"}).Items); got != "Share the API keys, Send the Q3 report, Review the gateway PR" {
@@ -122,7 +122,7 @@ func TestCommitmentsListAndFilters(t *testing.T) {
 	if fmt.Sprint(groups) != fmt.Sprint(want) || board.Overdue != 1 {
 		t.Fatalf("groups = %v overdue %d", groups, board.Overdue)
 	}
-	if got := strings.Join(board.Counterparties, ","); got != "Marat,Aidos,Dana,HR" {
+	if got := strings.Join(board.Counterparties, ","); got != "Bob,Alice,Carol,HR" {
 		t.Fatalf("counterparties = %s", got)
 	}
 }
@@ -138,12 +138,12 @@ func TestContextCommitmentReminders(t *testing.T) {
 		t.Fatalf("no reminders and no rules must give an empty session bundle:\n%s", empty.Markdown)
 	}
 
-	promise(t, w.svc, "Send the Q3 report", "Aidos", "2026-10-16", "i_owe", "")
-	promise(t, w.svc, "Review the gateway PR", "Marat", "2026-10-22", "i_owe", "be")
-	promise(t, w.svc, "Too far away", "Marat", "2026-10-23", "i_owe", "")
-	promise(t, w.svc, "Owed to me, not mine", "Marat", "2026-10-15", "owed_to_me", "")
+	promise(t, w.svc, "Send the Q3 report", "Alice", "2026-10-16", "i_owe", "")
+	promise(t, w.svc, "Review the gateway PR", "Bob", "2026-10-22", "i_owe", "be")
+	promise(t, w.svc, "Too far away", "Bob", "2026-10-23", "i_owe", "")
+	promise(t, w.svc, "Owed to me, not mine", "Bob", "2026-10-15", "owed_to_me", "")
 	promise(t, w.svc, "No due date", "HR", "", "i_owe", "")
-	promise(t, w.svc, "Other project only", "Dana", "2026-10-19", "i_owe", "mobile")
+	promise(t, w.svc, "Other project only", "Carol", "2026-10-19", "i_owe", "mobile")
 
 	res, err := w.svc.Context(ctx, service.ContextInput{Project: "be"})
 	if err != nil {
@@ -151,7 +151,7 @@ func TestContextCommitmentReminders(t *testing.T) {
 	}
 	md := res.Markdown
 	block := md[strings.Index(md, "## My commitments"):]
-	for _, want := range []string{"[OVERDUE] Aidos — Send the Q3 report — 2026-10-16", "[due soon] Marat — Review the gateway PR — 2026-10-22"} {
+	for _, want := range []string{"[OVERDUE] Alice — Send the Q3 report — 2026-10-16", "[due soon] Bob — Review the gateway PR — 2026-10-22"} {
 		if !strings.Contains(block, want) {
 			t.Fatalf("missing %q:\n%s", want, md)
 		}
@@ -168,7 +168,7 @@ func TestContextCommitmentReminders(t *testing.T) {
 
 	// SessionStart gets the same block; in mobile the mobile one shows up.
 	sess, _ := w.svc.SessionContext(ctx, w.mobDir)
-	if !strings.Contains(sess.Markdown, "[due today] Dana — Other project only") || !strings.Contains(sess.Markdown, "Send the Q3 report") {
+	if !strings.Contains(sess.Markdown, "[due today] Carol — Other project only") || !strings.Contains(sess.Markdown, "Send the Q3 report") {
 		t.Fatalf("session bundle:\n%s", sess.Markdown)
 	}
 
@@ -192,7 +192,7 @@ func TestContextCommitmentRemindersBudget(t *testing.T) {
 	}
 	remember(t, w.svc, service.WriteInput{Kind: "convention", Title: "Prefer small pull requests", Project: "be",
 		Attrs: json.RawMessage(`{"category":"review","enforcement":"should"}`)})
-	promise(t, w.svc, "Send the Q3 report", "Aidos", "2026-10-16", "i_owe", "")
+	promise(t, w.svc, "Send the Q3 report", "Alice", "2026-10-16", "i_owe", "")
 
 	full, _ := w.svc.Context(ctx, service.ContextInput{Project: "be"})
 	if !strings.Contains(full.Markdown, "Send the Q3 report") || !strings.Contains(full.Markdown, "Prefer small pull requests") {
@@ -202,7 +202,7 @@ func TestContextCommitmentRemindersBudget(t *testing.T) {
 	var trimmed service.ContextResult
 	for budget := full.Tokens - 1; budget > 0; budget-- {
 		trimmed, _ = w.svc.Context(ctx, service.ContextInput{Project: "be", MaxTokens: budget})
-		if !strings.Contains(trimmed.Markdown, "Aidos — Send") {
+		if !strings.Contains(trimmed.Markdown, "Alice — Send") {
 			break
 		}
 		if !strings.Contains(trimmed.Markdown, "Prefer small pull requests") {
@@ -214,7 +214,7 @@ func TestContextCommitmentRemindersBudget(t *testing.T) {
 		t.Fatalf("trimmed bundle:\n%s", trimmed.Markdown)
 	}
 	tiny, _ := w.svc.Context(ctx, service.ContextInput{Project: "be", MaxTokens: 50})
-	if strings.Count(tiny.Markdown, "Must rule number") != 6 || strings.Contains(tiny.Markdown, "Aidos") {
+	if strings.Count(tiny.Markdown, "Must rule number") != 6 || strings.Contains(tiny.Markdown, "Alice") {
 		t.Fatalf("must rules are never dropped:\n%s", tiny.Markdown)
 	}
 }
@@ -224,11 +224,11 @@ func TestProposeDraftsCommitmentsAreGlobal(t *testing.T) {
 	ctx := context.Background()
 	src := sourceNode(t, w.svc, "file:///session.jsonl")
 	drafts := []extract.Draft{
-		{Kind: domain.KindCommitment, Title: "Send the report", Confidence: 0.9, Evidence: "I'll send Aidos the report by Friday",
-			Attrs: json.RawMessage(`{"counterparty":"Aidos","direction":"i_owe","origin":"session"}`)},
+		{Kind: domain.KindCommitment, Title: "Send the report", Confidence: 0.9, Evidence: "I'll send Alice the report by Friday",
+			Attrs: json.RawMessage(`{"counterparty":"Alice","direction":"i_owe","origin":"session"}`)},
 		// A bad date falls back to who and which way instead of losing the draft.
-		{Kind: domain.KindCommitment, Title: "Share keys", Confidence: 0.9, Evidence: "Marat shares the keys on 31.10",
-			Attrs: json.RawMessage(`{"counterparty":"Marat","direction":"owed_to_me","due":"31.10","origin":"session"}`)},
+		{Kind: domain.KindCommitment, Title: "Share keys", Confidence: 0.9, Evidence: "Bob shares the keys on 31.10",
+			Attrs: json.RawMessage(`{"counterparty":"Bob","direction":"owed_to_me","due":"31.10","origin":"session"}`)},
 	}
 	res, err := w.svc.ProposeDrafts(ctx, src, "be", drafts, "ingest:session")
 	if err != nil || res.Created != 2 {

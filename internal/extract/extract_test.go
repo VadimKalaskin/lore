@@ -152,22 +152,22 @@ func TestNew(t *testing.T) {
 }
 
 func TestParseCommitments(t *testing.T) {
-	source := "user: Ок, отчёт Айдосу сделаю к пятнице.\nuser: Marat will share the staging keys on 2026-10-23."
+	source := "user: Ок, отчёт Алисе сделаю к пятнице.\nuser: Bob will share the staging keys on 2026-10-23."
 	session := Input{SourceType: SourceSession, Text: source}
 	raw := `{"drafts":[
-	 {"kind":"commitment","title":"Отправить отчёт Айдосу","body":"к пятнице","confidence":0.9,
-	  "evidence":"отчёт Айдосу сделаю к пятнице","commitment":{"direction":"i_owe","counterparty":"Айдос"}},
+	 {"kind":"commitment","title":"Отправить отчёт Алисе","body":"к пятнице","confidence":0.9,
+	  "evidence":"отчёт Алисе сделаю к пятнице","commitment":{"direction":"i_owe","counterparty":"Алиса"}},
 	 {"kind":"commitment","title":"Share the staging keys","body":"","confidence":0.8,
-	  "evidence":"Marat will share the staging keys on 2026-10-23.","commitment":{"direction":"owed_to_me","counterparty":"Marat","due":"2026-10-23"}}
+	  "evidence":"Bob will share the staging keys on 2026-10-23.","commitment":{"direction":"owed_to_me","counterparty":"Bob","due":"2026-10-23"}}
 	]}`
 	got, err := Parse([]byte(raw), session)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("got %d drafts, %v", len(got), err)
 	}
-	if got[0].Kind != domain.KindCommitment || string(got[0].Attrs) != `{"counterparty":"Айдос","direction":"i_owe","origin":"session"}` {
+	if got[0].Kind != domain.KindCommitment || string(got[0].Attrs) != `{"counterparty":"Алиса","direction":"i_owe","origin":"session"}` {
 		t.Fatalf("attrs = %s", got[0].Attrs)
 	}
-	if string(got[1].Attrs) != `{"counterparty":"Marat","direction":"owed_to_me","due":"2026-10-23","origin":"session"}` {
+	if string(got[1].Attrs) != `{"counterparty":"Bob","direction":"owed_to_me","due":"2026-10-23","origin":"session"}` {
 		t.Fatalf("attrs = %s", got[1].Attrs)
 	}
 	// Documents do not yield promises.

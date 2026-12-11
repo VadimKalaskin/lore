@@ -12,10 +12,10 @@ func TestNormalizeCommitmentAttrs(t *testing.T) {
 	cases := []struct {
 		name, in, want, wantErr string
 	}{
-		{name: "defaults", in: `{"counterparty":"  Aidos "}`,
-			want: `{"direction":"i_owe","counterparty":"Aidos","commitment_status":"open","origin":"manual"}`},
-		{name: "full", in: `{"direction":"owed_to_me","counterparty":"Marat","due":"2026-10-23","commitment_status":"done","done_at":"2026-10-20T10:00:00+05:00","origin":"call"}`,
-			want: `{"direction":"owed_to_me","counterparty":"Marat","due":"2026-10-23","commitment_status":"done","done_at":"2026-10-20T10:00:00+05:00","origin":"call"}`},
+		{name: "defaults", in: `{"counterparty":"  Alice "}`,
+			want: `{"direction":"i_owe","counterparty":"Alice","commitment_status":"open","origin":"manual"}`},
+		{name: "full", in: `{"direction":"owed_to_me","counterparty":"Bob","due":"2026-10-23","commitment_status":"done","done_at":"2026-10-20T10:00:00+05:00","origin":"call"}`,
+			want: `{"direction":"owed_to_me","counterparty":"Bob","due":"2026-10-23","commitment_status":"done","done_at":"2026-10-20T10:00:00+05:00","origin":"call"}`},
 		{name: "missing counterparty", in: `{}`, wantErr: "counterparty is required"},
 		{name: "blank counterparty", in: `{"counterparty":"  "}`, wantErr: "counterparty is required"},
 		{name: "bad direction", in: `{"counterparty":"A","direction":"mine"}`, wantErr: "direction"},
@@ -93,15 +93,15 @@ func TestStampCommitment(t *testing.T) {
 }
 
 func TestCommitmentSummary(t *testing.T) {
-	attrs := json.RawMessage(`{"counterparty":"Aidos","due":"2026-10-23"}`)
-	if got := DeriveSummary(KindCommitment, "Send the Q3 report", "Body first sentence.", attrs); got != "Aidos — Send the Q3 report — 2026-10-23" {
+	attrs := json.RawMessage(`{"counterparty":"Alice","due":"2026-10-23"}`)
+	if got := DeriveSummary(KindCommitment, "Send the Q3 report", "Body first sentence.", attrs); got != "Alice — Send the Q3 report — 2026-10-23" {
 		t.Fatalf("summary = %q", got)
 	}
-	if got := DeriveSummary(KindCommitment, "Review PR", "", json.RawMessage(`{"counterparty":"Marat"}`)); got != "Marat — Review PR" {
+	if got := DeriveSummary(KindCommitment, "Review PR", "", json.RawMessage(`{"counterparty":"Bob"}`)); got != "Bob — Review PR" {
 		t.Fatalf("summary without due = %q", got)
 	}
-	long := CommitmentSummary("Aidos", strings.Repeat("очень длинное обещание ", 10), "2026-10-23")
-	if utf8.RuneCountInString(long) > MaxSummaryRunes || !strings.HasPrefix(long, "Aidos — ") || !strings.HasSuffix(long, " — 2026-10-23") {
+	long := CommitmentSummary("Alice", strings.Repeat("очень длинное обещание ", 10), "2026-10-23")
+	if utf8.RuneCountInString(long) > MaxSummaryRunes || !strings.HasPrefix(long, "Alice — ") || !strings.HasSuffix(long, " — 2026-10-23") {
 		t.Fatalf("long summary = %q (%d runes)", long, utf8.RuneCountInString(long))
 	}
 }

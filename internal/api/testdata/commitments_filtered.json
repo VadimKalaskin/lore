@@ -1,8 +1,8 @@
 {
   "body": {
     "counterparties": [
-      "Marat",
-      "Aidos",
+      "Bob",
+      "Alice",
       "HR"
     ],
     "groups": [
@@ -15,7 +15,7 @@
         "items": [
           {
             "commitment_status": "open",
-            "counterparty": "Marat",
+            "counterparty": "Bob",
             "direction": "i_owe",
             "done_at": null,
             "due": "<date>",
@@ -25,7 +25,7 @@
             "overdue": false,
             "project": "be",
             "project_id": "<id-3>",
-            "summary": "Marat — Review the gateway PR — <date>",
+            "summary": "Bob — Review the gateway PR — <date>",
             "title": "Review the gateway PR",
             "updated_at": "<time>",
             "version": 1
