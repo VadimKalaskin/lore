@@ -209,7 +209,7 @@ func updateNode(ctx context.Context, q *dbq.Queries, id uuid.UUID, fn Mutator, r
 	next.Summary = summaryFor(next.Kind, next.Summary, next.Title, next.Body, next.Attrs)
 	err = q.UpdateNode(ctx, dbq.UpdateNodeParams{
 		ID: id, Title: next.Title, Summary: next.Summary, Body: next.Body, Status: string(next.Status), Tags: next.Tags,
-		Attrs: next.Attrs, ValidTo: next.ValidTo,
+		Attrs: next.Attrs, ValidTo: next.ValidTo, ProjectID: next.ProjectID, ComponentID: next.ComponentID,
 		// The embedding text includes key attrs (rule, decision, …).
 		Reembed: next.Title != cur.Title || next.Body != cur.Body || !bytes.Equal(next.Attrs, cur.Attrs),
 	})

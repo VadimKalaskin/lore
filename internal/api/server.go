@@ -60,10 +60,10 @@ func (s *Server) services(r *http.Request) map[string]any {
 	out := map[string]any{
 		"status": map[bool]string{true: "ok", false: "degraded"}[db == "ok"],
 		"db":     db, "version": s.version, "uptime_s": int(time.Since(s.started).Seconds()),
-		"ollama": s.svc.OllamaState(), "extractor": s.svc.ExtractorState(),
+		"ollama": s.svc.OllamaState(), "extractor": s.svc.ExtractorState(), "reviewer": s.svc.ReviewerState(),
 	}
 	// Probe details explain a "down" state and when it was last checked.
-	for _, name := range []string{service.ComponentOllama, service.ComponentExtractor} {
+	for _, name := range []string{service.ComponentOllama, service.ComponentExtractor, service.ComponentReviewer} {
 		if st, ok := s.svc.Component(name); ok {
 			out[name+"_detail"] = st.Detail
 			out[name+"_checked_at"] = st.CheckedAt.UTC().Truncate(time.Second)

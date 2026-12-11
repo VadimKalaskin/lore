@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "invalid input: node <id-1> is active, not a draft in the review queue"
+    }
+  },
+  "status": 409
+}

@@ -40,6 +40,7 @@ type Config struct {
 	TicketPatterns  []string                   `yaml:"ticket_patterns"`
 	Ollama          OllamaConfig               `yaml:"ollama"`
 	Extractor       ExtractorConfig            `yaml:"extractor"`
+	Reviewer        ReviewerConfig             `yaml:"reviewer"`
 	SecretsDenylist []string                   `yaml:"secrets_denylist"`
 	// LogDir receives lore.log and hooks.log; "-" logs to stderr instead
 	// (useful in containers).
@@ -166,6 +167,106 @@ func (l LLMConfig) ResolvedAPIKeyEnv() string {
 	return ""
 }
 
+// Reviewer modes.
+const (
+	// ReviewerSuggest stores suggestions only; a human applies them.
+	ReviewerSuggest = "suggest"
+	// ReviewerAuto also applies confident reject/merge/rescope suggestions.
+	ReviewerAuto = "auto"
+)
+
+// Reviewer verdicts that auto mode may apply. Approve is deliberately
+// absent: an LLM never makes knowledge active (docs/adr/0009-llm-reviewer.md).
+const (
+	AutoReject  = "reject"
+	AutoMerge   = "merge"
+	AutoRescope = "rescope"
+)
+
+// ReviewerConfig configures the LLM inbox reviewer, which suggests a
+// verdict for every draft in the review queue (docs/reviewer.md).
+type ReviewerConfig struct {
+	// Type is claude_cli (default), openai, anthropic or noop (disabled).
+	Type string `yaml:"type"`
+	// Model is passed to `claude -p --model` (default "opus"); required
+	// for openai and anthropic.
+	Model     string        `yaml:"model"`
+	BaseURL   string        `yaml:"base_url"`
+	APIKeyEnv string        `yaml:"api_key_env"`
+	Timeout   time.Duration `yaml:"timeout"`
+	// DailyLimit caps model calls per local day (<= 0 = unlimited).
+	DailyLimit int `yaml:"daily_limit"`
+	// Mode is suggest (default) or auto.
+	Mode string `yaml:"mode"`
+	// AutoThreshold is the minimum confidence auto mode acts on.
+	AutoThreshold float64 `yaml:"auto_threshold"`
+	// AutoActions lists the verdicts auto mode may apply: reject, merge,
+	// rescope. approve is rejected by Validate.
+	AutoActions []string `yaml:"auto_actions"`
+}
+
+// LLM returns the provider part of the reviewer config.
+func (r ReviewerConfig) LLM() LLMConfig {
+	return LLMConfig{Section: "reviewer", Type: r.Type, Model: r.Model, Timeout: r.Timeout, BaseURL: r.BaseURL, APIKeyEnv: r.APIKeyEnv}
+}
+
+// Enabled reports whether the reviewer runs at all.
+func (r ReviewerConfig) Enabled() bool { return r.Type != ExtractorNoop }
+
+// AutoAllowed reports whether auto mode may apply verdict.
+func (r ReviewerConfig) AutoAllowed(verdict string) bool {
+	for _, a := range r.AutoActions {
+		if a == verdict {
+			return true
+		}
+	}
+	return false
+}
+
+// Validate checks the reviewer section.
+func (r ReviewerConfig) Validate() error {
+	switch r.Type {
+	case "", ExtractorClaudeCLI, ExtractorOpenAI, ExtractorAnthropic, ExtractorNoop:
+	default:
+		return fmt.Errorf("config reviewer.type %q: want claude_cli, openai, anthropic or noop", r.Type)
+	}
+	if r.LLM().IsAPI() && strings.TrimSpace(r.Model) == "" {
+		return fmt.Errorf("config reviewer.model is required for reviewer.type %s", r.Type)
+	}
+	switch r.Mode {
+	case ReviewerSuggest, ReviewerAuto:
+	default:
+		return fmt.Errorf("config reviewer.mode %q: want suggest or auto", r.Mode)
+	}
+	if r.AutoThreshold < 0 || r.AutoThreshold > 1 {
+		return fmt.Errorf("config reviewer.auto_threshold %v: want a number in 0..1", r.AutoThreshold)
+	}
+	for _, a := range r.AutoActions {
+		switch a {
+		case AutoReject, AutoMerge, AutoRescope:
+		case "approve":
+			return errors.New("config reviewer.auto_actions: approve is never automatic; a human approves every draft (allowed: reject, merge, rescope)")
+		default:
+			return fmt.Errorf("config reviewer.auto_actions: unknown action %q (allowed: reject, merge, rescope)", a)
+		}
+	}
+	if r.BaseURL != "" {
+		u, err := url.Parse(r.BaseURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("config reviewer.base_url %q: want an http(s) URL", r.BaseURL)
+		}
+	}
+	return nil
+}
+
+// DefaultReviewer is the reviewer section used when the file has none.
+func DefaultReviewer() ReviewerConfig {
+	return ReviewerConfig{
+		Type: ExtractorClaudeCLI, Model: "opus", Timeout: 5 * time.Minute, DailyLimit: 100,
+		Mode: ReviewerSuggest, AutoThreshold: 0.9, AutoActions: []string{AutoReject, AutoMerge, AutoRescope},
+	}
+}
+
 // IsLoopbackURL reports whether raw is an http(s) URL pointing at
 // localhost or a loopback IP (a local Ollama, LM Studio or vLLM).
 func IsLoopbackURL(raw string) bool {
@@ -202,6 +303,7 @@ func Default() Config {
 		TicketPatterns:  []string{`\b[A-Z][A-Z0-9]+-\d+\b`},
 		Ollama:          OllamaConfig{URL: "http://127.0.0.1:11434", Model: "bge-m3"},
 		Extractor:       ExtractorConfig{Type: "claude_cli", MinSessionTurns: 6, DailyLimit: 30, Model: "sonnet", Timeout: 15 * time.Minute},
+		Reviewer:        DefaultReviewer(),
 		SecretsDenylist: []string{".env*", "*sa.json", "*.pem", "*.key", "id_rsa*"},
 		LogDir:          DefaultLogDir(runtime.GOOS, os.Getenv),
 		Backup:          BackupConfig{Dir: "~/lore-backups", Container: "lore-postgres", Keep: 14},
@@ -266,6 +368,15 @@ func Load(path string) (Config, error) {
 		if cfg.Extractor.IsAPI() && !modelSet(raw, "extractor") {
 			cfg.Extractor.Model = ""
 		}
+		if cfg.Reviewer.LLM().IsAPI() && !modelSet(raw, "reviewer") {
+			cfg.Reviewer.Model = ""
+		}
+		if cfg.Reviewer.Type == "" {
+			cfg.Reviewer.Type = ExtractorClaudeCLI
+		}
+		if cfg.Reviewer.Mode == "" {
+			cfg.Reviewer.Mode = ReviewerSuggest
+		}
 	}
 
 	if v := os.Getenv(EnvDatabaseURL); v != "" {
@@ -324,6 +435,9 @@ func (c Config) Validate() error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return fmt.Errorf("config extractor.base_url %q: want an http(s) URL", c.Extractor.BaseURL)
 		}
+	}
+	if err := c.Reviewer.Validate(); err != nil {
+		return err
 	}
 	if c.Backup.Keep < 1 {
 		return fmt.Errorf("config backup.keep %d: must be at least 1", c.Backup.Keep)

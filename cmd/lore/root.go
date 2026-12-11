@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/VadimKalaskin/lore/internal/config"
+	"github.com/VadimKalaskin/lore/internal/llm"
 	"github.com/VadimKalaskin/lore/internal/service"
 )
 
@@ -20,6 +21,8 @@ type app struct {
 	svc *service.Service
 	// goos overrides runtime.GOOS in tests of OS-specific commands.
 	goos string
+	// reviewLLM replaces the reviewer's model in tests.
+	reviewLLM llm.Client
 }
 
 // hostOS returns the operating system the commands act for.

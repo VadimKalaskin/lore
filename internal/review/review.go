@@ -39,15 +39,22 @@ type Reviewer struct {
 
 // Stats summarises a session.
 type Stats struct {
-	Approved, Edited, Rejected, Merged, Skipped int
+	Approved, Edited, Rejected, Merged, Rescoped, Skipped int
 }
 
 func (s Stats) String() string {
-	return fmt.Sprintf("approved %d (edited %d), rejected %d, merged %d, skipped %d",
+	out := fmt.Sprintf("approved %d (edited %d), rejected %d, merged %d, skipped %d",
 		s.Approved, s.Edited, s.Rejected, s.Merged, s.Skipped)
+	if s.Rescoped > 0 {
+		out += fmt.Sprintf(", rescoped %d", s.Rescoped)
+	}
+	return out
 }
 
 const help = "[a]pprove  [e]dit+approve  [r]eject  [m]erge-into  [s]kip  [q]uit"
+
+// helpWithSuggestion adds the key that accepts the reviewer's suggestion.
+const helpWithSuggestion = "[y] accept suggestion  " + help
 
 // Run reviews the queue once, oldest first, until it is empty or the user quits.
 func (r *Reviewer) Run(ctx context.Context) (Stats, error) {
@@ -69,9 +76,13 @@ func (r *Reviewer) Run(ctx context.Context) (Stats, error) {
 	}
 	for i, d := range drafts {
 		r.render(i+1, total, d)
+		keys := help
+		if d.Suggestion != nil && d.Suggestion.Verdict != service.VerdictNeedsHuman {
+			keys = helpWithSuggestion
+		}
 	action:
 		for {
-			choice, err := r.ask(help + " > ")
+			choice, err := r.ask(keys + " > ")
 			if errors.Is(err, io.EOF) {
 				fmt.Fprintln(r.Out)
 				return st, nil
@@ -114,6 +125,34 @@ func (r *Reviewer) Run(ctx context.Context) (Stats, error) {
 				if done, aerr = r.merge(ctx, d); aerr == nil && done {
 					st.Merged++
 					fmt.Fprintln(r.Out, "⇢ merged")
+					break action
+				}
+			case "y":
+				if d.Suggestion == nil || d.Suggestion.Verdict == service.VerdictNeedsHuman {
+					fmt.Fprintln(r.Out, "no suggestion to accept; "+keys)
+					continue
+				}
+				var res service.ApplyResult
+				// A human accepting the suggestion may approve.
+				if res, aerr = r.Svc.ApplySuggestion(ctx, d.Node.ID, service.ApplyOptions{By: r.By, AllowApprove: true}); aerr == nil {
+					switch res.Verdict {
+					case service.VerdictApprove:
+						st.Approved++
+						fmt.Fprintln(r.Out, "✓ approved (suggestion)")
+					case service.VerdictReject:
+						st.Rejected++
+						fmt.Fprintln(r.Out, "✗ rejected (suggestion)")
+					case service.VerdictMerge:
+						st.Merged++
+						fmt.Fprintln(r.Out, "⇢ merged (suggestion)")
+					case service.VerdictRescope:
+						st.Rescoped++
+						scope := "global"
+						if res.Project != nil {
+							scope = *res.Project
+						}
+						fmt.Fprintf(r.Out, "↷ moved to %s; still a draft\n", scope)
+					}
 					break action
 				}
 			case "s", "":
@@ -178,6 +217,18 @@ func (r *Reviewer) render(i, total int, d service.DraftView) {
 	}
 	for _, c := range d.Candidates {
 		fmt.Fprintf(w, "Similar:  %s %q (%s)\n", c.ID, c.Title, c.Status)
+	}
+	if sg := d.Suggestion; sg != nil {
+		target := ""
+		switch {
+		case sg.MergeTitle != nil:
+			target = fmt.Sprintf(" into %q", *sg.MergeTitle)
+		case sg.RescopeTo != nil:
+			target = " to " + *sg.RescopeTo
+		case len(sg.Patch) > 0:
+			target = " with edits " + string(sg.Patch)
+		}
+		fmt.Fprintf(w, "Reviewer: %s%s · %.0f%% · %s (%s)\n", sg.Verdict, target, sg.Confidence*100, sg.Reason, sg.Model)
 	}
 }
 

@@ -52,10 +52,11 @@ func TestProbeIgnoresCancelledRun(t *testing.T) {
 
 func TestHealthProbesSkipDisabled(t *testing.T) {
 	cfg := config.Default()
-	if got := len(healthProbes(cfg, true)); got != 2 {
-		t.Fatalf("probes = %d, want ollama + extractor", got)
+	if got := len(healthProbes(cfg, true)); got != 3 {
+		t.Fatalf("probes = %d, want ollama + extractor + reviewer", got)
 	}
 	cfg.Extractor.Type = config.ExtractorNoop
+	cfg.Reviewer.Type = config.ExtractorNoop
 	if got := healthProbes(cfg, false); len(got) != 0 {
 		t.Fatalf("probes = %+v, want none", got)
 	}

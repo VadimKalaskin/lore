@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "invalid input: draft <id-4> has no open suggestion"
+    }
+  },
+  "status": 404
+}

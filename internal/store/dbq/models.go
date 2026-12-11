@@ -92,6 +92,22 @@ type NodeVersion struct {
 	CreatedAt time.Time
 }
 
+type ReviewSuggestion struct {
+	DraftID       uuid.UUID
+	Verdict       string
+	Confidence    float32
+	Reason        string
+	Patch         []byte
+	MergeInto     *uuid.UUID
+	RescopeTo     *string
+	Model         string
+	PromptVersion string
+	CreatedAt     time.Time
+	AppliedAt     *time.Time
+	AppliedBy     *string
+	DismissedAt   *time.Time
+}
+
 type SyncState struct {
 	Source    string
 	Cursor    string

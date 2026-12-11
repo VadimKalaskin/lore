@@ -29,7 +29,8 @@ type componentProbe struct {
 }
 
 // healthProbes lists the probes for the configured components; disabled ones
-// (no Ollama URL, the noop extractor) are skipped and stay "disabled".
+// (no Ollama URL, the noop extractor or reviewer) are skipped and stay
+// "disabled".
 func healthProbes(cfg config.Config, ollamaEnabled bool) []componentProbe {
 	var out []componentProbe
 	if ollamaEnabled {
@@ -38,6 +39,9 @@ func healthProbes(cfg config.Config, ollamaEnabled bool) []componentProbe {
 	}
 	if cfg.Extractor.Type != config.ExtractorNoop {
 		out = append(out, componentProbe{service.ComponentExtractor, extractorProbeEvery, doctor.ExtractorCheck(cfg.Extractor)})
+	}
+	if cfg.Reviewer.Enabled() {
+		out = append(out, componentProbe{service.ComponentReviewer, extractorProbeEvery, doctor.ReviewerCheck(cfg.Reviewer)})
 	}
 	return out
 }

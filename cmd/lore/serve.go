@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/VadimKalaskin/lore/internal/api"
+	"github.com/VadimKalaskin/lore/internal/config"
 	"github.com/VadimKalaskin/lore/internal/embed"
 	"github.com/VadimKalaskin/lore/internal/service"
 	"github.com/VadimKalaskin/lore/internal/store"
@@ -56,7 +57,8 @@ func newServeCmd(a *app) *cobra.Command {
 				go embed.NewWorker(st, emb, log.With("component", "embed")).Run(ctx)
 			}
 			svc := service.New(st, service.WithEmbedder(emb),
-				service.WithExtractor(cfg.Extractor.Type, cfg.Extractor.DailyLimit))
+				service.WithExtractor(cfg.Extractor.Type, cfg.Extractor.DailyLimit),
+				service.WithReviewer(reviewerInfo(cfg.Reviewer)))
 			runProbes(ctx, svc, healthProbes(cfg, emb != nil), log.With("component", "health"))
 			if !noWorkers {
 				worker, err := newWorker(cfg, svc, log.With("component", "queue"))
@@ -64,6 +66,12 @@ func newServeCmd(a *app) *cobra.Command {
 					return err
 				}
 				go worker.Run(ctx)
+				// The LLM inbox reviewer suggests verdicts for new drafts
+				// and, in auto mode, applies confident reject/merge/rescope
+				// ones (never approve; ADR-0009).
+				if rw := reviewerWorker(cfg, svc, log.With("component", "reviewer")); rw != nil {
+					go rw.Run(ctx)
+				}
 			}
 			fmt.Fprintf(cmd.ErrOrStderr(), "lore %s listening on http://%s (MCP at /mcp), logs in %s\n", version, cfg.Listen, cfg.LogDir)
 			return api.New(svc, log, version).Serve(ctx, cfg.Listen)
@@ -72,6 +80,12 @@ func newServeCmd(a *app) *cobra.Command {
 	cmd.Flags().BoolVar(&noWorkers, "no-workers", false,
 		"serve MCP, REST and UI only, without the embed and job-queue workers (e.g. a second instance next to the launchd daemon)")
 	return cmd
+}
+
+// reviewerInfo describes the reviewer for the Health screen.
+func reviewerInfo(r config.ReviewerConfig) service.ReviewerInfo {
+	return service.ReviewerInfo{Kind: r.Type, Model: r.Model, DailyLimit: r.DailyLimit, Mode: r.Mode,
+		AutoThreshold: r.AutoThreshold, AutoActions: r.AutoActions}
 }
 
 // openLog returns a JSON slog logger writing to dir/name, or to fallback

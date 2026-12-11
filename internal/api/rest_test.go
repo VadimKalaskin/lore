@@ -431,6 +431,57 @@ func TestRESTReview(t *testing.T) {
 	}
 }
 
+// TestRESTSuggestions covers the LLM reviewer endpoints (ADR-0009): the
+// suggestion in inbox items, apply (approve allowed for a human), dismiss,
+// reopen of a rejected or merged draft and the auto-review history.
+func TestRESTSuggestions(t *testing.T) {
+	h := newHarness(t)
+	h.seed()
+	ctx := context.Background()
+	save := func(name, verdict string, conf float64, mod func(*service.NewSuggestion)) {
+		t.Helper()
+		in := service.NewSuggestion{DraftID: uuid.MustParse(h.ids[name]), Verdict: verdict, Confidence: conf,
+			Reason: verdict + " because the test says so", Model: "opus", PromptVersion: "test"}
+		if mod != nil {
+			mod(&in)
+		}
+		if err := h.svc.SaveSuggestion(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	title := "Redis is only a cache (reviewed)"
+	save("draft-note", "approve", 0.82, func(s *service.NewSuggestion) { s.Patch = &service.Patch{Title: &title} })
+	save("draft-reject", "reject", 0.97, nil)
+	into := uuid.MustParse(h.ids["ws-decision"])
+	save("draft-merge", "merge", 0.91, func(s *service.NewSuggestion) { s.MergeInto = &into })
+	h.call("review_suggestions", "GET", "/api/v1/review", nil)
+	h.call("review_verdict_filter", "GET", "/api/v1/review?verdict=merge", nil)
+	h.call("review_bad_verdict", "GET", "/api/v1/review?verdict=maybe", nil)
+	h.call("suggestion_apply_approve", "POST", "/api/v1/drafts/"+h.ids["draft-note"]+"/suggestion/apply", map[string]any{})
+	h.call("suggestion_apply_again", "POST", "/api/v1/drafts/"+h.ids["draft-note"]+"/suggestion/apply", map[string]any{})
+	h.call("suggestion_dismiss_none", "POST", "/api/v1/drafts/"+h.ids["draft-dup"]+"/suggestion/dismiss", map[string]any{})
+
+	// The reviewer applies reject and merge itself (auto mode).
+	auto := service.ApplyOptions{By: service.ReviewerActor("opus"), ReasonPrefix: service.AutoReasonPrefix}
+	if _, err := h.svc.ApplySuggestion(ctx, uuid.MustParse(h.ids["draft-reject"]), auto); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.ApplySuggestion(ctx, uuid.MustParse(h.ids["draft-merge"]), auto); err != nil {
+		t.Fatal(err)
+	}
+	h.call("review_auto_history", "GET", "/api/v1/review/auto", nil)
+	h.call("reopen_reject", "POST", "/api/v1/drafts/"+h.ids["draft-reject"]+"/reopen", map[string]any{"reason": "keep it"})
+	h.call("reopen_merge", "POST", "/api/v1/drafts/"+h.ids["draft-merge"]+"/reopen", map[string]any{})
+	h.call("reopen_open_draft", "POST", "/api/v1/drafts/"+h.ids["draft-merge"]+"/reopen", map[string]any{})
+	r := h.do("GET", "/api/v1/nodes/"+h.ids["ws-decision"], nil)
+	if body := str(r.Body["node"].(map[string]any)["body"]); strings.Contains(body, "Payload shapes too.") {
+		t.Fatalf("reopening a merge must restore the target body, got %q", body)
+	}
+	save("draft-dup", "reject", 0.5, nil)
+	h.call("suggestion_dismiss", "POST", "/api/v1/drafts/"+h.ids["draft-dup"]+"/suggestion/dismiss", map[string]any{})
+	h.call("review_after_dismiss", "GET", "/api/v1/review?kinds=convention", nil)
+}
+
 func TestRESTTransport(t *testing.T) {
 	h := newHarness(t)
 	h.golden("guard_host", h.do("GET", "/api/v1/meta", nil, "Host", "evil.example:7777"))

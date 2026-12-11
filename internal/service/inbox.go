@@ -22,6 +22,9 @@ type InboxInput struct {
 	Sort       string
 	Limit      int
 	Cursor     string
+	// Verdict keeps drafts whose open reviewer suggestion has this verdict;
+	// "none" keeps drafts without one.
+	Verdict string
 }
 
 // InboxDraft is the draft part of an inbox item.
@@ -77,12 +80,28 @@ type InboxItem struct {
 	UpdateOf   *domain.Node     `json:"update_of"`
 	Duplicates []InboxDuplicate `json:"duplicates"`
 	Links      []InboxLink      `json:"links"`
+	// Suggestion is the LLM reviewer's open verdict (ADR-0009), or null.
+	Suggestion *Suggestion `json:"suggestion"`
 }
 
-// Inbox is the review queue page with per-kind counts.
+// Inbox is the review queue page with per-kind and per-verdict counts.
 type Inbox struct {
 	Page[InboxItem]
 	Counts map[domain.Kind]int `json:"counts"`
+	// Verdicts counts open suggestions by verdict ("none" = no suggestion)
+	// under the project, source and kind filters.
+	Verdicts map[string]int `json:"verdicts"`
+	// Reviewer describes the configured LLM reviewer (null when disabled).
+	Reviewer *InboxReviewer `json:"reviewer"`
+}
+
+// InboxReviewer tells the inbox how the reviewer runs, e.g. the threshold
+// of the "accept confident suggestions" action.
+type InboxReviewer struct {
+	Model         string   `json:"model"`
+	Mode          string   `json:"mode"`
+	AutoThreshold float64  `json:"auto_threshold"`
+	AutoActions   []string `json:"auto_actions"`
 }
 
 // Draft duplicate thresholds for the inbox: the write-time cosine threshold
@@ -117,6 +136,9 @@ func (s *Service) ReviewInbox(ctx context.Context, in InboxInput) (Inbox, error)
 	if sortBy == "" {
 		sortBy = "created_at"
 	}
+	if in.Verdict != "" && in.Verdict != "none" && !isVerdict(in.Verdict) {
+		return Inbox{}, tagField(invalid("verdict %q is invalid; one of: %s, none", in.Verdict, strings.Join(Verdicts, ", ")), "verdict")
+	}
 	if sortBy != "created_at" && sortBy != "confidence" {
 		return Inbox{}, tagField(invalid("sort %q is invalid; one of: created_at, confidence", in.Sort), "sort")
 	}
@@ -147,7 +169,28 @@ func (s *Service) ReviewInbox(ctx context.Context, in InboxInput) (Inbox, error)
 	if err != nil {
 		return Inbox{}, err
 	}
-	out := Inbox{Page: Page[InboxItem]{Items: []InboxItem{}}, Counts: map[domain.Kind]int{}}
+	out := Inbox{Page: Page[InboxItem]{Items: []InboxItem{}}, Counts: map[domain.Kind]int{}, Verdicts: map[string]int{}}
+	if r := s.reviewer; r.Kind != "" && r.Kind != "noop" {
+		actions := r.AutoActions
+		if actions == nil {
+			actions = []string{}
+		}
+		out.Reviewer = &InboxReviewer{Model: r.Model, Mode: r.Mode, AutoThreshold: r.AutoThreshold, AutoActions: actions}
+	}
+	draftIDs := make([]uuid.UUID, len(drafts))
+	for i, d := range drafts {
+		draftIDs[i] = d.ID
+	}
+	suggestions, err := s.suggestionsFor(ctx, draftIDs)
+	if err != nil {
+		return Inbox{}, err
+	}
+	verdictOf := func(id uuid.UUID) string {
+		if sg, ok := suggestions[id]; ok && sg.AppliedAt == nil {
+			return sg.Verdict
+		}
+		return "none"
+	}
 	var entries []inboxEntry
 	for _, d := range drafts {
 		if projectFilter != nil && laneOf(d.ProjectID) != *projectFilter {
@@ -162,6 +205,11 @@ func (s *Service) ReviewInbox(ctx context.Context, in InboxInput) (Inbox, error)
 		}
 		out.Counts[d.Kind]++
 		if len(kinds) > 0 && !slices.Contains(kinds, d.Kind) {
+			continue
+		}
+		v := verdictOf(d.ID)
+		out.Verdicts[v]++
+		if in.Verdict != "" && v != in.Verdict {
 			continue
 		}
 		entries = append(entries, inboxEntry{node: d, sources: srcs})
@@ -199,6 +247,10 @@ func (s *Service) ReviewInbox(ctx context.Context, in InboxInput) (Inbox, error)
 		it, err := s.inboxItem(ctx, e, cat)
 		if err != nil {
 			return Inbox{}, err
+		}
+		if sg, ok := suggestions[e.node.ID]; ok {
+			it.Suggestion = suggestionView(sg)
+			s.mergeTitle(ctx, it.Suggestion)
 		}
 		out.Items = append(out.Items, it)
 	}

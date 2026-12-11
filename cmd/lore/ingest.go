@@ -19,7 +19,6 @@ import (
 	"github.com/VadimKalaskin/lore/internal/ingest/session"
 	"github.com/VadimKalaskin/lore/internal/queue"
 	"github.com/VadimKalaskin/lore/internal/redact"
-	"github.com/VadimKalaskin/lore/internal/review"
 	"github.com/VadimKalaskin/lore/internal/service"
 )
 
@@ -208,27 +207,5 @@ func newQueueCmd(a *app) *cobra.Command {
 			return nil
 		},
 	})
-	return cmd
-}
-
-func newReviewCmd(a *app) *cobra.Command {
-	var limit int
-	cmd := &cobra.Command{
-		Use:   "review",
-		Short: "Review drafts in the terminal: approve / edit ($EDITOR) / reject / merge-into",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			svc, closeFn, err := a.openService(cmd.Context())
-			if err != nil {
-				return err
-			}
-			defer closeFn()
-			r := &review.Reviewer{Svc: svc, In: cmd.InOrStdin(), Out: cmd.OutOrStdout(), Limit: limit}
-			st, err := r.Run(cmd.Context())
-			fmt.Fprintln(cmd.OutOrStdout(), st)
-			return err
-		},
-	}
-	cmd.Flags().IntVar(&limit, "limit", 50, "drafts per session")
 	return cmd
 }
