@@ -6,7 +6,6 @@ runs as your normal user; only the Docker setup needs `sudo`.
 
 ## Prerequisites
 
-- Go 1.26 and `make`; Node 22.12+ only if you want to rebuild the web UI.
 - Docker Engine with the Compose plugin (`docker compose version`). The Docker daemon must start at boot
   so PostgreSQL comes back after a reboot, and your user must be able to run `docker` without `sudo`
   (`lore backup` and `lore restore` call `docker exec`):
@@ -17,7 +16,8 @@ runs as your normal user; only the Docker setup needs `sudo`.
   ```
 
 - systemd with a user manager (any mainstream distribution): `systemctl --user status` must work.
-- Claude Code (`claude` in `PATH`).
+- Claude Code (`claude` in `PATH`) for the default extractor and reviewer, or another model provider
+  ([providers.md](providers.md)), or none (`type: noop`).
 - Optional: Ollama for embeddings (search falls back to full-text without it):
 
   ```bash
@@ -27,6 +27,33 @@ runs as your normal user; only the Docker setup needs `sudo`.
 
 ## Install
 
+### From a release (recommended)
+
+```bash
+VERSION=$(curl -fsSL https://api.github.com/repos/VadimKalaskin/lore/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+FILE="lore_${VERSION#v}_linux_${ARCH}.tar.gz"
+cd "$(mktemp -d)"
+curl -fsSLO "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/${FILE}"
+curl -fsSL "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/checksums.txt" | grep " ${FILE}\$" | sha256sum -c -
+mkdir -p ~/.local/bin && tar -xzf "$FILE" -C ~/.local/bin lore
+export PATH="$HOME/.local/bin:$PATH"          # add to ~/.bashrc or ~/.zshrc if it is not there yet
+
+curl -fsSLO https://raw.githubusercontent.com/VadimKalaskin/lore/main/deploy/docker-compose.yml
+docker compose -f docker-compose.yml up -d    # PostgreSQL 17 + pgvector on 127.0.0.1:5433
+lore migrate
+lore install claude                           # MCP + hooks + ~/.claude/CLAUDE.md block (diff, asks y/N)
+lore install systemd --dry-run                # show the unit files and systemctl commands
+lore install systemd                          # apply after answering y
+lore doctor
+```
+
+The archive contains a static binary with the web UI built in; it needs no Go or Node. To update, repeat the
+download (the units keep pointing at `~/.local/bin/lore`), then `lore migrate && systemctl --user restart lore.service`.
+
+### From source
+
+Needs Go 1.26 and `make`; Node 22.12+ only if you want to rebuild the web UI.
 In a clone of this repository (e.g. `~/code/lore`):
 
 ```bash
@@ -78,6 +105,14 @@ loginctl enable-linger "$USER"
 ```
 
 ## Updating
+
+From a release: download the new archive as in [Install](#from-a-release-recommended), then
+
+```bash
+lore migrate && systemctl --user restart lore.service
+```
+
+From source:
 
 ```bash
 git pull && make build && bin/lore migrate

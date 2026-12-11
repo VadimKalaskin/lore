@@ -64,9 +64,33 @@ MCP-инструменты:
 4. **Из сессий Claude Code:** хук SessionEnd ставит транскрипт в очередь. Воркер извлекает черновики с
    цитатами, а сам транскрипт не хранит.
 
-Перед сохранением всё проходит маскировку секретов и фильтр по списку запрещённых файлов. Для извлечения
-можно использовать `claude -p` (ваша подписка Claude Code), любой OpenAI-совместимый API (OpenAI, OpenRouter,
-локальные Ollama или LM Studio) или Anthropic API. Подробнее в [docs/extractors.md](docs/extractors.md).
+Перед сохранением всё проходит маскировку секретов и фильтр по списку запрещённых файлов.
+
+### Своя модель
+
+Модель нужна для двух необязательных задач: извлекать черновики и разбирать инбокс. Провайдера можно выбрать
+для каждой задачи отдельно:
+
+| | Провайдер | Стоимость |
+|---|---|---|
+| по умолчанию | `claude -p` (ваша подписка Claude Code) | входит в подписку |
+| бесплатно | NVIDIA Nemotron (`type: nvidia`), бесплатный тариф Google Gemini, модели `:free` на OpenRouter, Groq | бесплатно с лимитами; запросы могут логироваться |
+| платный API | OpenAI, Anthropic, DeepSeek, Mistral, любой OpenAI-совместимый сервер | за токены |
+| локально | Ollama, LM Studio | бесплатно, данные не покидают машину |
+
+```yaml
+# ~/.config/lore/config.yaml: бесплатный разбор инбокса на NVIDIA Nemotron
+reviewer:
+  type: nvidia
+```
+
+```bash
+# ключи хранятся в ~/.config/lore/env (chmod 600), а не в config.yaml
+mkdir -p ~/.config/lore && echo 'NVIDIA_API_KEY=nvapi-...' >> ~/.config/lore/env && chmod 600 ~/.config/lore/env
+```
+
+Все варианты, замечания о приватности и сравнение моделей на вашей истории решений:
+[docs/providers.md](docs/providers.md).
 
 ## Быстрый старт
 
@@ -74,8 +98,8 @@ MCP-инструменты:
 [Ollama](https://ollama.com).
 
 ```bash
-# 1. Бинарник
-brew install --cask vadimkalaskin/tap/lore      # или архив из GitHub Releases
+# 1. Бинарник (Linux: см. ниже)
+brew install --cask vadimkalaskin/tap/lore
 
 # 2. PostgreSQL 17 + pgvector (127.0.0.1:5433) и схема
 curl -fsSLO https://raw.githubusercontent.com/VadimKalaskin/lore/main/deploy/docker-compose.yml
@@ -93,6 +117,30 @@ lore doctor
 ```
 
 Интерфейс откроется по адресу <http://127.0.0.1:7777>.
+
+### Установка на Linux
+
+Готовые бинарники для amd64 и arm64 прикладываются к каждому [релизу](https://github.com/VadimKalaskin/lore/releases).
+Скачать, проверить контрольную сумму и положить `lore` в `PATH`:
+
+```bash
+VERSION=$(curl -fsSL https://api.github.com/repos/VadimKalaskin/lore/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+FILE="lore_${VERSION#v}_linux_${ARCH}.tar.gz"
+cd "$(mktemp -d)"
+curl -fsSLO "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/${FILE}"
+curl -fsSL "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/checksums.txt" | grep " ${FILE}\$" | sha256sum -c -
+mkdir -p ~/.local/bin && tar -xzf "$FILE" -C ~/.local/bin lore
+lore --version               # если не находится: export PATH="$HOME/.local/bin:$PATH" в профиле шелла
+```
+
+Дальше шаги 2–4 выше, только с `lore install systemd`: команда ставит пользовательские юниты systemd для
+демона, синхронизации раз в 10 минут и ночного бэкапа. Docker должен работать без `sudo`
+(`sudo usermod -aG docker "$USER"`, затем перелогиниться). На сервере выполните `loginctl enable-linger "$USER"`,
+чтобы демон работал и без активной сессии. Обновление: скачать архив заново и выполнить
+`lore migrate && systemctl --user restart lore.service`. Подробности в [docs/linux.md](docs/linux.md).
+
+Удобнее в контейнере? Тот же релиз опубликован как образ `ghcr.io/vadimkalaskin/lore`, см. [docs/docker.md](docs/docker.md).
 
 ### Сначала попробовать на демо-данных
 
@@ -137,7 +185,7 @@ pgvector, Ollama опциональна. Демон работает натив�
 
 - [docs/operations.md](docs/operations.md): конфигурация, CLI, загрузка знаний, фоновые сервисы, обновление,
   бэкапы, экспорт в Obsidian, удаление
-- [docs/extractors.md](docs/extractors.md) · [docs/reviewer.md](docs/reviewer.md) · [docs/clients.md](docs/clients.md) ·
+- [docs/providers.md](docs/providers.md) · [docs/extractors.md](docs/extractors.md) · [docs/reviewer.md](docs/reviewer.md) · [docs/clients.md](docs/clients.md) ·
   [docs/docker.md](docs/docker.md) · [docs/linux.md](docs/linux.md) · [docs/adr/](docs/adr/)
 
 ## Статус

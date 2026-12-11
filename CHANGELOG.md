@@ -7,6 +7,20 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+### Added
+
+- Provider shorthands for the extractor and the reviewer: `nvidia` (free Nemotron 3 Ultra by default),
+  `openrouter`, `gemini`, `groq`, `deepseek`, `mistral`, `ollama`, `lmstudio`. Each is `type: openai` with the
+  provider's base URL and key variable filled in. Guide: `docs/providers.md`.
+- `~/.config/lore/env` (next to `config.yaml`, mode 600): API keys for services started by launchd or systemd,
+  which do not see shell-profile variables. The real environment wins.
+- README: installing on Linux from release archives (checksum-verified), and a "bring your own model" section.
+
+### Fixed
+
+- Answers from reasoning models that start with `<think>…</think>` or wrap the JSON in prose are parsed instead
+  of failing.
+
 ## [0.2.0]
 
 ### Upgrade notes

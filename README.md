@@ -65,9 +65,31 @@ the same endpoint `http://127.0.0.1:7777/mcp` (see [docs/clients.md](docs/client
 4. **Claude Code sessions:** a SessionEnd hook queues the transcript. A worker extracts drafts (with quotes)
    and never stores the transcript itself.
 
-Before anything is stored it goes through secret redaction and a file denylist. Extraction runs through
-`claude -p` (your Claude Code subscription), any OpenAI-compatible API (OpenAI, OpenRouter, a local Ollama or
-LM Studio) or the Anthropic API. See [docs/extractors.md](docs/extractors.md).
+Before anything is stored it goes through secret redaction and a file denylist.
+
+### Bring your own model
+
+A model is used for two optional jobs: extracting drafts and reviewing the inbox. Pick a provider per job:
+
+| | Provider | Cost |
+|---|---|---|
+| default | `claude -p` (your Claude Code subscription) | included in your plan |
+| free | NVIDIA Nemotron (`type: nvidia`), Google Gemini free tier, OpenRouter `:free` models, Groq | free, rate-limited; prompts may be logged |
+| paid API | OpenAI, Anthropic, DeepSeek, Mistral, any OpenAI-compatible endpoint | per token |
+| local | Ollama, LM Studio | free, nothing leaves your machine |
+
+```yaml
+# ~/.config/lore/config.yaml: free inbox review with NVIDIA Nemotron
+reviewer:
+  type: nvidia
+```
+
+```bash
+# keys go to ~/.config/lore/env (chmod 600), never into config.yaml
+mkdir -p ~/.config/lore && echo 'NVIDIA_API_KEY=nvapi-...' >> ~/.config/lore/env && chmod 600 ~/.config/lore/env
+```
+
+All options, privacy notes and how to compare models on your own history: [docs/providers.md](docs/providers.md).
 
 ## Screenshots
 
@@ -82,8 +104,8 @@ LM Studio) or the Anthropic API. See [docs/extractors.md](docs/extractors.md).
 Requirements: macOS or Linux, Docker, optionally [Ollama](https://ollama.com) for semantic search.
 
 ```bash
-# 1. Install the binary
-brew install --cask vadimkalaskin/tap/lore      # or grab an archive from GitHub Releases
+# 1. Install the binary (Linux: see below)
+brew install --cask vadimkalaskin/tap/lore
 
 # 2. Start PostgreSQL 17 + pgvector (127.0.0.1:5433) and create the schema
 curl -fsSLO https://raw.githubusercontent.com/VadimKalaskin/lore/main/deploy/docker-compose.yml
@@ -101,6 +123,30 @@ lore doctor
 ```
 
 Open the UI at <http://127.0.0.1:7777>.
+
+### Install on Linux
+
+Prebuilt binaries for amd64 and arm64 are attached to every [release](https://github.com/VadimKalaskin/lore/releases).
+Download, verify and put `lore` on your `PATH`:
+
+```bash
+VERSION=$(curl -fsSL https://api.github.com/repos/VadimKalaskin/lore/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+FILE="lore_${VERSION#v}_linux_${ARCH}.tar.gz"
+cd "$(mktemp -d)"
+curl -fsSLO "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/${FILE}"
+curl -fsSL "https://github.com/VadimKalaskin/lore/releases/download/${VERSION}/checksums.txt" | grep " ${FILE}\$" | sha256sum -c -
+mkdir -p ~/.local/bin && tar -xzf "$FILE" -C ~/.local/bin lore
+lore --version               # if not found: export PATH="$HOME/.local/bin:$PATH" in your shell profile
+```
+
+Then follow steps 2–4 above with `lore install systemd`, which sets up systemd **user** units for the daemon,
+the 10-minute sync and the nightly backup. Docker must be usable without `sudo`
+(`sudo usermod -aG docker "$USER"`, then log in again). On a server, run `loginctl enable-linger "$USER"` so the
+daemon keeps running while you are logged out. To update, repeat the download and run
+`lore migrate && systemctl --user restart lore.service`. Details: [docs/linux.md](docs/linux.md).
+
+Prefer containers? The same release is published as `ghcr.io/vadimkalaskin/lore`, see [docs/docker.md](docs/docker.md).
 
 ### Try it with demo data first
 
@@ -184,7 +230,8 @@ Run it yourself with `lore eval` against a database seeded with `lore demo seed`
 
 - [docs/operations.md](docs/operations.md): configuration, CLI tour, ingestion, background services, updates,
   backup/restore, Obsidian export, uninstall
-- [docs/extractors.md](docs/extractors.md): LLM providers for draft extraction
+- [docs/providers.md](docs/providers.md): choosing a model provider (Claude, OpenAI, free NVIDIA/Gemini/OpenRouter, local)
+- [docs/extractors.md](docs/extractors.md): draft extraction
 - [docs/reviewer.md](docs/reviewer.md): the LLM inbox reviewer (suggest / auto modes, `lore review eval`)
 - [docs/clients.md](docs/clients.md): Cursor, Codex and other MCP clients
 - [docs/docker.md](docs/docker.md) · [docs/linux.md](docs/linux.md)
