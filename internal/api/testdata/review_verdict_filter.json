@@ -1,0 +1,65 @@
+{
+  "body": {
+    "counts": {
+      "convention": 1,
+      "decision": 1,
+      "note": 2
+    },
+    "items": [
+      {
+        "draft": {
+          "attrs": {},
+          "body": "Payload shapes too.",
+          "component_id": null,
+          "confidence": null,
+          "created_at": "<time>",
+          "created_by": "ingest:docs",
+          "evidence": "payloads are contract too",
+          "id": "<id-6>",
+          "kind": "decision",
+          "project": "be",
+          "project_id": "<id-2>",
+          "status": "draft",
+          "summary": "Payload shapes too.",
+          "tags": [],
+          "title": "WS payloads are part of the contract",
+          "update_of": null,
+          "version": 1
+        },
+        "duplicates": [],
+        "links": [],
+        "source": {
+          "created_at": "<time>",
+          "id": "<id-3>",
+          "source_type": "file",
+          "title": "CLAUDE.md · be",
+          "uri": "file://<root>/be/CLAUDE.md"
+        },
+        "suggestion": {
+          "applied_at": null,
+          "applied_by": null,
+          "confidence": 0.91,
+          "created_at": "<time>",
+          "merge_into": "<id-7>",
+          "merge_title": "WS actions of the bridge are a contract of the mobile assistant",
+          "model": "opus",
+          "prompt_version": "test",
+          "reason": "merge because the test says so",
+          "rescope_to": null,
+          "verdict": "merge"
+        },
+        "update_of": null
+      }
+    ],
+    "next_cursor": null,
+    "reviewer": null,
+    "total": 1,
+    "verdicts": {
+      "approve": 1,
+      "merge": 1,
+      "none": 1,
+      "reject": 1
+    }
+  },
+  "status": 200
+}

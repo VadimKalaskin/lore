@@ -205,6 +205,10 @@ func (s *Server) apiRoutes() *http.ServeMux {
 	m.HandleFunc("GET /api/v1/timeline", s.timeline)
 	m.HandleFunc("GET /api/v1/review", s.review)
 	m.HandleFunc("POST /api/v1/review/{id}", s.reviewAction)
+	m.HandleFunc("GET /api/v1/review/auto", s.autoReviewHistory)
+	m.HandleFunc("POST /api/v1/drafts/{id}/suggestion/apply", s.applySuggestion)
+	m.HandleFunc("POST /api/v1/drafts/{id}/suggestion/dismiss", s.dismissSuggestion)
+	m.HandleFunc("POST /api/v1/drafts/{id}/reopen", s.reopenDraft)
 	m.HandleFunc("POST /api/v1/review:approve", s.bulk(true))
 	m.HandleFunc("POST /api/v1/review:reject", s.bulk(false))
 	m.HandleFunc("GET /api/v1/projects", s.projects)
@@ -675,7 +679,7 @@ func (s *Server) review(w http.ResponseWriter, r *http.Request) {
 	}
 	inbox, err := s.svc.ReviewInbox(r.Context(), service.InboxInput{
 		Project: q.str("project"), Kinds: q.list("kinds"), SourceType: q.str("source_type"),
-		Sort: q.str("sort"), Limit: limit, Cursor: q.str("cursor"),
+		Sort: q.str("sort"), Limit: limit, Cursor: q.str("cursor"), Verdict: q.str("verdict"),
 	})
 	if err != nil {
 		s.fail(w, r, err)
@@ -772,6 +776,83 @@ func (s *Server) reviewAction(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeError(w, http.StatusNotFound, apiError{Code: "not_found", Message: fmt.Sprintf("unknown review action %q; use :approve, :reject or :merge", verb)})
 	}
+}
+
+// ---- reviewer suggestions (ADR-0009) ----
+
+type reasonBody struct {
+	Reason string `json:"reason"`
+}
+
+// applySuggestion applies the reviewer's verdict on behalf of the user who
+// clicked it; approve is allowed here because a human chose it.
+func (s *Server) applySuggestion(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, r.PathValue("id"))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := decode(r, &struct{}{}); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	res, err := s.svc.ApplySuggestion(r.Context(), id, service.ApplyOptions{By: service.ActorUser, AllowApprove: true})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) dismissSuggestion(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, r.PathValue("id"))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := decode(r, &struct{}{}); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := s.svc.DismissSuggestion(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"draft_id": id, "dismissed": true})
+}
+
+// reopenDraft undoes a reject, a merge or an automatic rescope.
+func (s *Server) reopenDraft(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, r.PathValue("id"))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var b reasonBody
+	if err := decode(r, &b); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	res, err := s.svc.Reopen(r.Context(), id, b.Reason, service.ActorUser)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) autoReviewHistory(w http.ResponseWriter, r *http.Request) {
+	limit, err := query{r}.integer("limit")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	res, err := s.svc.AutoReviewHistory(r.Context(), limit)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 type bulkBody struct {

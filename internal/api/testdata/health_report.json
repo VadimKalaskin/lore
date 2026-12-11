@@ -84,10 +84,12 @@
     },
     "generated_at": "<time>",
     "queues": [],
+    "reviewer": null,
     "services": {
       "db": "ok",
       "extractor": "unknown",
       "ollama": "disabled",
+      "reviewer": "disabled",
       "uptime_s": "<n>",
       "version": "test"
     },

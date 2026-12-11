@@ -109,3 +109,33 @@ func TestReviewerSession(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReviewerAcceptsSuggestion(t *testing.T) {
+	pool, _ := env.Fresh(t)
+	svc := service.New(store.New(pool))
+	ctx := context.Background()
+	res, err := svc.Propose(ctx, service.WriteInput{Kind: "note", Title: "Session chatter", Body: "fixed the build",
+		Evidence: "I fixed the build"}, "ingest:test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SaveSuggestion(ctx, service.NewSuggestion{DraftID: *res.ID, Verdict: "reject", Confidence: 0.94,
+		Reason: "one-off session chatter", Model: "opus", PromptVersion: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	r := &Reviewer{Svc: svc, In: strings.NewReader("y\n"), Out: &out}
+	st, err := r.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Reviewer: reject · 94% · one-off session chatter (opus)") ||
+		!strings.Contains(out.String(), "[y] accept suggestion") || st.Rejected != 1 {
+		t.Fatalf("stats %+v, output:\n%s", st, out.String())
+	}
+	n, _ := svc.Store().GetNode(ctx, *res.ID)
+	hist, _ := svc.Store().History(ctx, *res.ID)
+	if n.Status != domain.StatusRejected || hist[len(hist)-1].ChangedBy != "user" {
+		t.Fatalf("draft = %s by %s", n.Status, hist[len(hist)-1].ChangedBy)
+	}
+}

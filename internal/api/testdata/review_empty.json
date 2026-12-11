@@ -3,7 +3,9 @@
     "counts": {},
     "items": [],
     "next_cursor": null,
-    "total": 0
+    "reviewer": null,
+    "total": 0,
+    "verdicts": {}
   },
   "status": 200
 }

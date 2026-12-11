@@ -1,0 +1,38 @@
+{
+  "body": {
+    "items": [
+      {
+        "applied_at": "<time>",
+        "applied_by": "reviewer:opus",
+        "confidence": 0.91,
+        "draft_id": "<id-6>",
+        "kind": "decision",
+        "merge_into": "<id-7>",
+        "project": "be",
+        "reason": "merge because the test says so",
+        "rescope_to": null,
+        "status": "rejected",
+        "title": "WS payloads are part of the contract",
+        "undoable": true,
+        "verdict": "merge"
+      },
+      {
+        "applied_at": "<time>",
+        "applied_by": "reviewer:opus",
+        "confidence": 0.97,
+        "draft_id": "<id-8>",
+        "kind": "note",
+        "merge_into": null,
+        "project": null,
+        "reason": "reject because the test says so",
+        "rescope_to": null,
+        "status": "rejected",
+        "title": "Some musing",
+        "undoable": true,
+        "verdict": "reject"
+      }
+    ],
+    "total": 2
+  },
+  "status": 200
+}

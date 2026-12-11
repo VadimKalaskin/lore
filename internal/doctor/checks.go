@@ -133,6 +133,25 @@ func ExtractorCheck(cfg config.ExtractorConfig) Check {
 	return LLMCheck(cfg.LLM(), "extraction")
 }
 
+// ReviewerCheck verifies the configured LLM inbox reviewer the same way
+// (ADR-0009); the reviewer is optional, so problems are WARN.
+func ReviewerCheck(cfg config.ReviewerConfig) Check {
+	c := LLMCheck(cfg.LLM(), "the inbox reviewer")
+	if cfg.Type == "" || cfg.Type == config.ExtractorClaudeCLI {
+		c.Name = "reviewer"
+		run := c.Run
+		c.Run = func(ctx context.Context) (Status, string) {
+			st, detail := run(ctx)
+			model := cfg.Model
+			if model == "" {
+				model = "default"
+			}
+			return st, fmt.Sprintf("claude_cli, model %s, mode %s: %s", model, cfg.Mode, detail)
+		}
+	}
+	return c
+}
+
 // LLMCheck verifies one model provider: the claude binary for claude_cli;
 // model, base URL and the API key env var for openai and anthropic. It
 // never prints the key and makes no API calls. what names the feature in

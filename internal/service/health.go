@@ -27,10 +27,35 @@ func WithExtractor(kind string, dailyLimit int) Option {
 	return func(s *Service) { s.extractorKind, s.extractorLimit = kind, dailyLimit }
 }
 
+// ReviewerInfo describes the configured LLM inbox reviewer for health
+// endpoints (WithReviewer).
+type ReviewerInfo struct {
+	Kind          string   // claude_cli, openai, anthropic or noop
+	Model         string   // model name
+	DailyLimit    int      // <= 0 = unlimited
+	Mode          string   // suggest or auto
+	AutoThreshold float64  // confidence auto mode acts on
+	AutoActions   []string // verdicts auto mode may apply
+}
+
+// WithReviewer tells the service which reviewer the daemon runs, for
+// /health and the Health screen.
+func WithReviewer(r ReviewerInfo) Option {
+	return func(s *Service) { s.reviewer = r }
+}
+
+// ReviewerCountKey is the sync_state counter of reviewer model calls on a
+// local date (shared by the worker and the Health screen).
+func ReviewerCountKey(now time.Time) string { return "review:count:" + now.Format(time.DateOnly) }
+
+// Reviewer returns the configured reviewer (Kind "" = not configured).
+func (s *Service) Reviewer() ReviewerInfo { return s.reviewer }
+
 // Health components whose state comes from background probes.
 const (
 	ComponentOllama    = "ollama"
 	ComponentExtractor = "extractor"
+	ComponentReviewer  = "reviewer"
 )
 
 // ComponentState is the last probe result of one component.
@@ -77,6 +102,15 @@ func (s *Service) ExtractorState() string {
 	return s.probedState(ComponentExtractor)
 }
 
+// ReviewerState is disabled when no reviewer is configured or it is noop,
+// unknown until the first background probe, then ok or down.
+func (s *Service) ReviewerState() string {
+	if s.reviewer.Kind == "" || s.reviewer.Kind == "noop" {
+		return StateDisabled
+	}
+	return s.probedState(ComponentReviewer)
+}
+
 func (s *Service) probedState(name string) string {
 	if st, ok := s.Component(name); ok {
 		return st.State
@@ -107,10 +141,13 @@ type HealthReport struct {
 	Embeddings      any            `json:"embeddings"`
 	Queues          any            `json:"queues"`
 	ExtractorBudget any            `json:"extractor_budget"`
-	Sync            any            `json:"sync"`
-	Conflicts       any            `json:"conflicts"`
-	Contradictions  any            `json:"contradictions"`
-	StaleDecisions  any            `json:"stale_decisions"`
+	// Reviewer is the LLM inbox reviewer: mode, budget and open
+	// suggestions by verdict (null when disabled).
+	Reviewer       any `json:"reviewer"`
+	Sync           any `json:"sync"`
+	Conflicts      any `json:"conflicts"`
+	Contradictions any `json:"contradictions"`
+	StaleDecisions any `json:"stale_decisions"`
 	// Commitments counts open and overdue promises (ADR-0006).
 	Commitments any `json:"commitments"`
 }
@@ -155,6 +192,7 @@ func (s *Service) Report(ctx context.Context, in HealthInput) (HealthReport, err
 	r.Embeddings = section(s.healthEmbeddings)
 	r.Queues = section(func(ctx context.Context) (any, error) { return s.healthQueues(ctx, now) })
 	r.ExtractorBudget = section(func(ctx context.Context) (any, error) { return s.healthBudget(ctx, now) })
+	r.Reviewer = section(func(ctx context.Context) (any, error) { return s.healthReviewer(ctx, now) })
 	r.Sync = section(func(ctx context.Context) (any, error) { return s.healthSync(ctx, now) })
 	r.Conflicts = section(func(ctx context.Context) (any, error) { return s.healthConflicts(ctx, in.Limit) })
 	r.Contradictions = section(func(ctx context.Context) (any, error) { return s.healthContradictions(ctx, in.Limit) })
@@ -248,6 +286,35 @@ func (s *Service) healthBudget(ctx context.Context, now time.Time) (any, error) 
 	}
 	used, _ := strconv.Atoi(raw)
 	return map[string]int{"used_today": used, "daily_limit": s.extractorLimit}, nil
+}
+
+// ReviewerHealth is the reviewer section of the Health report.
+type ReviewerHealth struct {
+	Type          string         `json:"type"`
+	Model         string         `json:"model"`
+	Mode          string         `json:"mode"`
+	AutoThreshold float64        `json:"auto_threshold"`
+	UsedToday     int            `json:"used_today"`
+	DailyLimit    int            `json:"daily_limit"`
+	Pending       map[string]int `json:"pending"`
+}
+
+func (s *Service) healthReviewer(ctx context.Context, now time.Time) (any, error) {
+	r := s.reviewer
+	if r.Kind == "" || r.Kind == "noop" {
+		return nil, nil
+	}
+	raw, err := s.st.Cursor(ctx, ReviewerCountKey(now))
+	if err != nil {
+		return nil, err
+	}
+	used, _ := strconv.Atoi(raw)
+	pending, err := s.st.SuggestionCounts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return ReviewerHealth{Type: r.Kind, Model: r.Model, Mode: r.Mode, AutoThreshold: r.AutoThreshold,
+		UsedToday: used, DailyLimit: r.DailyLimit, Pending: pending}, nil
 }
 
 // SyncStamp is the time of the last sync of one kind.

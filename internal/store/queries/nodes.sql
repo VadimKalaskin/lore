@@ -22,6 +22,8 @@ UPDATE nodes SET
   tags             = @tags,
   attrs            = @attrs,
   valid_to         = @valid_to,
+  project_id       = sqlc.narg(project_id),
+  component_id     = sqlc.narg(component_id),
   embedding_status = CASE WHEN @reembed::bool THEN 'pending' ELSE embedding_status END,
   embedding        = CASE WHEN @reembed::bool THEN NULL ELSE embedding END,
   version          = version + 1,

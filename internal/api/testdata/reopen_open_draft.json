@@ -1,0 +1,9 @@
+{
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "invalid input: draft <id-6> is already in the review queue"
+    }
+  },
+  "status": 409
+}

@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "verdict",
+      "message": "invalid input: verdict \"maybe\" is invalid; one of: approve, reject, merge, rescope, needs_human, none"
+    }
+  },
+  "status": 400
+}

@@ -47,11 +47,16 @@
           "title": "CLAUDE.md · be",
           "uri": "file://<root>/be/CLAUDE.md"
         },
+        "suggestion": null,
         "update_of": null
       }
     ],
     "next_cursor": null,
-    "total": 1
+    "reviewer": null,
+    "total": 1,
+    "verdicts": {
+      "none": 1
+    }
   },
   "status": 200
 }

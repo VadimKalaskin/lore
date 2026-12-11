@@ -3,6 +3,7 @@
     "db": "ok",
     "extractor": "unknown",
     "ollama": "disabled",
+    "reviewer": "disabled",
     "status": "ok",
     "uptime_s": "<n>",
     "version": "test"

@@ -886,23 +886,27 @@ UPDATE nodes SET
   tags             = $5,
   attrs            = $6,
   valid_to         = $7,
-  embedding_status = CASE WHEN $8::bool THEN 'pending' ELSE embedding_status END,
-  embedding        = CASE WHEN $8::bool THEN NULL ELSE embedding END,
+  project_id       = $8,
+  component_id     = $9,
+  embedding_status = CASE WHEN $10::bool THEN 'pending' ELSE embedding_status END,
+  embedding        = CASE WHEN $10::bool THEN NULL ELSE embedding END,
   version          = version + 1,
   updated_at       = now()
-WHERE id = $9
+WHERE id = $11
 `
 
 type UpdateNodeParams struct {
-	Title   string
-	Body    string
-	Summary string
-	Status  string
-	Tags    []string
-	Attrs   json.RawMessage
-	ValidTo *time.Time
-	Reembed bool
-	ID      uuid.UUID
+	Title       string
+	Body        string
+	Summary     string
+	Status      string
+	Tags        []string
+	Attrs       json.RawMessage
+	ValidTo     *time.Time
+	ProjectID   *uuid.UUID
+	ComponentID *uuid.UUID
+	Reembed     bool
+	ID          uuid.UUID
 }
 
 func (q *Queries) UpdateNode(ctx context.Context, arg UpdateNodeParams) error {
@@ -914,6 +918,8 @@ func (q *Queries) UpdateNode(ctx context.Context, arg UpdateNodeParams) error {
 		arg.Tags,
 		arg.Attrs,
 		arg.ValidTo,
+		arg.ProjectID,
+		arg.ComponentID,
 		arg.Reembed,
 		arg.ID,
 	)

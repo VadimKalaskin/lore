@@ -63,6 +63,7 @@ type Service struct {
 	// Reported by the Health screen (WithExtractor).
 	extractorKind  string
 	extractorLimit int
+	reviewer       ReviewerInfo
 
 	// Last background probe results (SetComponentState).
 	probeMu sync.RWMutex

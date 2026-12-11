@@ -30,6 +30,8 @@ type DraftView struct {
 	UpdateOf *domain.Node `json:"update_of,omitempty"`
 	// Candidates are other active nodes with similar titles.
 	Candidates []Candidate `json:"candidates"`
+	// Suggestion is the LLM reviewer's open verdict, if any (ADR-0009).
+	Suggestion *Suggestion `json:"suggestion,omitempty"`
 }
 
 // ReviewQueue returns up to limit drafts, oldest first, and the queue size.
@@ -90,6 +92,9 @@ func (s *Service) draftView(ctx context.Context, n domain.Node) (DraftView, erro
 			continue
 		}
 		v.Candidates = append(v.Candidates, Candidate{ID: c.ID, Kind: c.Kind, Title: c.Title, Status: c.Status})
+	}
+	if v.Suggestion, err = s.SuggestionOf(ctx, n.ID); err != nil {
+		return v, err
 	}
 	return v, nil
 }

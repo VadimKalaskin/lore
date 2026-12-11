@@ -37,6 +37,7 @@
           "title": "CLAUDE.md · be",
           "uri": "file://<root>/be/CLAUDE.md"
         },
+        "suggestion": null,
         "update_of": null
       },
       {
@@ -80,6 +81,7 @@
           "title": "CLAUDE.md · be",
           "uri": "file://<root>/be/CLAUDE.md"
         },
+        "suggestion": null,
         "update_of": null
       },
       {
@@ -111,6 +113,7 @@
           "title": "CLAUDE.md · be",
           "uri": "file://<root>/be/CLAUDE.md"
         },
+        "suggestion": null,
         "update_of": null
       },
       {
@@ -144,11 +147,16 @@
           "title": "CLAUDE.md · be",
           "uri": "file://<root>/be/CLAUDE.md"
         },
+        "suggestion": null,
         "update_of": null
       }
     ],
     "next_cursor": null,
-    "total": 4
+    "reviewer": null,
+    "total": 4,
+    "verdicts": {
+      "none": 4
+    }
   },
   "status": 200
 }
