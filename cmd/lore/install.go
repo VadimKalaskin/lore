@@ -30,12 +30,9 @@ func newInstallCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			bin, err := os.Executable()
+			bin, err := executable()
 			if err != nil {
 				return err
-			}
-			if real, err := filepath.EvalSymlinks(bin); err == nil {
-				bin = real
 			}
 			c := install.Claude{
 				ClaudeDir:  filepath.Join(home, ".claude"),
@@ -151,11 +148,8 @@ func (a *app) unitEnv() (home, bin, conf string, err error) {
 	if home, err = os.UserHomeDir(); err != nil {
 		return "", "", "", err
 	}
-	if bin, err = os.Executable(); err != nil {
+	if bin, err = executable(); err != nil {
 		return "", "", "", err
-	}
-	if real, err := filepath.EvalSymlinks(bin); err == nil {
-		bin = real
 	}
 	if a.configPath != "" {
 		if conf, err = filepath.Abs(a.configPath); err != nil {
