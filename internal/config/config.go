@@ -85,6 +85,69 @@ const (
 	DefaultAnthropicKeyEnv  = "ANTHROPIC_API_KEY"
 )
 
+// Preset is a well-known OpenAI-compatible provider. Using its name as the
+// extractor or reviewer type is shorthand for type openai with this base
+// URL and key variable (docs/providers.md).
+type Preset struct {
+	BaseURL string
+	KeyEnv  string // empty: no key (local servers)
+	// Model is used when the config names none; empty means the model is required.
+	Model string
+}
+
+// Presets are the provider shorthands accepted as extractor.type and reviewer.type.
+var Presets = map[string]Preset{
+	"nvidia":     {BaseURL: "https://integrate.api.nvidia.com/v1", KeyEnv: "NVIDIA_API_KEY", Model: "nvidia/nemotron-3-ultra-550b-a55b"},
+	"openrouter": {BaseURL: "https://openrouter.ai/api/v1", KeyEnv: "OPENROUTER_API_KEY"},
+	"gemini":     {BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", KeyEnv: "GEMINI_API_KEY"},
+	"groq":       {BaseURL: "https://api.groq.com/openai/v1", KeyEnv: "GROQ_API_KEY"},
+	"deepseek":   {BaseURL: "https://api.deepseek.com/v1", KeyEnv: "DEEPSEEK_API_KEY", Model: "deepseek-chat"},
+	"mistral":    {BaseURL: "https://api.mistral.ai/v1", KeyEnv: "MISTRAL_API_KEY"},
+	"ollama":     {BaseURL: "http://127.0.0.1:11434/v1", KeyEnv: "LORE_OLLAMA_API_KEY"},
+	"lmstudio":   {BaseURL: "http://127.0.0.1:1234/v1", KeyEnv: "LORE_LMSTUDIO_API_KEY"},
+}
+
+// applyPreset rewrites a preset type to openai and fills the base URL, key
+// variable and, when the file names no model, the preset's default model.
+// Explicit base_url and api_key_env win over the preset.
+func applyPreset(typ, model, baseURL, keyEnv *string, modelInFile bool) error {
+	p, ok := Presets[*typ]
+	if !ok {
+		return nil
+	}
+	name := *typ
+	*typ = ExtractorOpenAI
+	if *baseURL == "" {
+		*baseURL = p.BaseURL
+	}
+	if *keyEnv == "" {
+		*keyEnv = p.KeyEnv
+	}
+	if !modelInFile || strings.TrimSpace(*model) == "" {
+		*model = p.Model
+	}
+	if strings.TrimSpace(*model) == "" {
+		return fmt.Errorf("type %s needs a model, e.g. model: %s", name, presetExample(name))
+	}
+	return nil
+}
+
+func presetExample(name string) string {
+	switch name {
+	case "openrouter":
+		return "nvidia/nemotron-3-ultra-550b-a55b:free"
+	case "gemini":
+		return "gemini-3.8-flash"
+	case "groq":
+		return "openai/gpt-oss-120b"
+	case "mistral":
+		return "mistral-large-latest"
+	case "ollama":
+		return "qwen3:14b"
+	}
+	return "<model id>"
+}
+
 // ExtractorConfig configures the LLM extractor (phase P4).
 type ExtractorConfig struct {
 	// Type is claude_cli (default), openai (any OpenAI-compatible Chat
@@ -349,6 +412,12 @@ func Load(path string) (Config, error) {
 	cfg := Default()
 	cfg.Path = path
 
+	// API keys for the extractor and reviewer may live in <config dir>/env,
+	// which services started by launchd or systemd can read.
+	if _, err := LoadEnvFile(EnvFilePath(path)); err != nil {
+		return Config{}, err
+	}
+
 	raw, err := os.ReadFile(path)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
@@ -370,6 +439,12 @@ func Load(path string) (Config, error) {
 		}
 		if cfg.Reviewer.LLM().IsAPI() && !modelSet(raw, "reviewer") {
 			cfg.Reviewer.Model = ""
+		}
+		if err := applyPreset(&cfg.Extractor.Type, &cfg.Extractor.Model, &cfg.Extractor.BaseURL, &cfg.Extractor.APIKeyEnv, modelSet(raw, "extractor")); err != nil {
+			return Config{}, fmt.Errorf("config extractor: %w", err)
+		}
+		if err := applyPreset(&cfg.Reviewer.Type, &cfg.Reviewer.Model, &cfg.Reviewer.BaseURL, &cfg.Reviewer.APIKeyEnv, modelSet(raw, "reviewer")); err != nil {
+			return Config{}, fmt.Errorf("config reviewer: %w", err)
 		}
 		if cfg.Reviewer.Type == "" {
 			cfg.Reviewer.Type = ExtractorClaudeCLI

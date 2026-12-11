@@ -184,7 +184,7 @@ func LLMCheck(cfg config.LLMConfig, what string) Check {
 		if cfg.Type == config.ExtractorOpenAI && config.IsLoopbackURL(base) {
 			return OK, msg + ", no key (local server)"
 		}
-		return Warn, fmt.Sprintf("%s: $%s is not set (export it in the environment of `lore serve`, or set %s.api_key_env)", msg, env, name)
+		return Warn, fmt.Sprintf("%s: $%s is not set (add it to ~/.config/lore/env or the environment of `lore serve`, or set %s.api_key_env)", msg, env, name)
 	}}
 }
 

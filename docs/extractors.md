@@ -14,6 +14,10 @@ confidence, verbatim evidence), so drafts look the same whichever model produced
 | `anthropic`  | `POST {base_url}/v1/messages` (Anthropic Messages API)             | `$ANTHROPIC_API_KEY`     |
 | `noop`       | nothing; ingestion keeps working without drafts                    | —                        |
 
+Shorthands for popular OpenAI-compatible providers (`nvidia`, `openrouter`, `gemini`, `groq`, `deepseek`,
+`mistral`, `ollama`, `lmstudio`) fill in the base URL and key variable for you; see
+[providers.md](providers.md) for the full list, free options and privacy notes.
+
 ## Options
 
 ```yaml
@@ -28,8 +32,10 @@ extractor:
 ```
 
 - The API key is read from the environment variable named by `api_key_env` when `lore serve` (or
-  `lore ingest`) starts. It is never stored in the config file, logged or printed by `lore doctor`. With
-  the launchd agent, the variable must be present in the agent's environment.
+  `lore ingest`) starts. It is never stored in the config file, logged or printed by `lore doctor`. Services
+  started by launchd or systemd do not see variables from your shell profile: put the key into
+  `~/.config/lore/env` (`KEY=value` lines, `chmod 600`), which lore reads at startup; variables already set in
+  the environment win.
 - `openai` sends no `Authorization` header when the key is empty and `base_url` points at loopback
   (`localhost`, `127.0.0.1`, `::1`), which is what local Ollama and LM Studio expect. Hosted endpoints and
   `anthropic` always need a key; a missing key fails the extraction job with a clear error.

@@ -73,13 +73,25 @@ func withTimeout(ctx context.Context, timeout time.Duration) (context.Context, c
 	return context.WithTimeout(ctx, timeout)
 }
 
-// StripFence trims s and removes a surrounding markdown code fence.
+// StripFence trims s and removes what models put around the JSON answer:
+// a reasoning block (<think>…</think>, emitted by reasoning models such as
+// Nemotron, DeepSeek-R1 or Qwen3 on OpenAI-compatible servers), a markdown
+// code fence, and prose before the first or after the last brace.
 func StripFence(s string) string {
 	s = strings.TrimSpace(s)
+	if i := strings.LastIndex(s, "</think>"); i >= 0 {
+		s = strings.TrimSpace(s[i+len("</think>"):])
+	}
 	s = strings.TrimPrefix(s, "```json")
 	s = strings.TrimPrefix(s, "```")
 	s = strings.TrimSuffix(s, "```")
-	return strings.TrimSpace(s)
+	s = strings.TrimSpace(s)
+	if !strings.HasPrefix(s, "{") {
+		if i, j := strings.Index(s, "{"), strings.LastIndex(s, "}"); i >= 0 && j > i {
+			s = s[i : j+1]
+		}
+	}
+	return s
 }
 
 // FirstN clips s to n runes with an ellipsis.

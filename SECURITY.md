@@ -36,12 +36,15 @@ defaults are deliberately strict.
 - **Containers.** Inside Docker the daemon must listen on all interfaces. That is allowed only through the
   `LORE_LISTEN_ALLOW_ANY=1` environment variable (never from the config file), and the bundled compose file
   publishes the port on the host's `127.0.0.1` only (ADR-0007).
-- **Third-party LLM providers.** With the `openai` or `anthropic` extractor, redacted document and session text
-  is sent to that provider. The same applies to the inbox reviewer (`reviewer:` with `openai` or `anthropic`):
-  for every judged draft the provider receives the draft and its evidence quote, similar active nodes, the
-  project's conventions, project slugs and past review decisions with their reasons. Use `claude_cli` with
-  your own subscription, a local OpenAI-compatible server (Ollama, LM Studio), or `type: noop`, if that's not
+- **Third-party LLM providers.** With a hosted extractor (`openai`, `anthropic` or a preset such as `nvidia`,
+  `openrouter`, `gemini`, `groq`), redacted document and session text is sent to that provider. The same applies
+  to the inbox reviewer: for every judged draft the provider receives the draft and its evidence quote, similar
+  active nodes, the project's conventions, project slugs and past review decisions with their reasons. Free tiers
+  in particular may log prompts or use them for training ([docs/providers.md](docs/providers.md)). Use
+  `claude_cli` with your own subscription, a local server (`ollama`, `lmstudio`), or `type: noop`, if that's not
   acceptable. The reviewer never approves a draft on its own ([ADR-0009](docs/adr/0009-llm-reviewer.md)).
+- **API keys** are read from the environment or from `~/.config/lore/env`, never from `config.yaml`. lore
+  refuses an env file that other users can read and never logs or prints key values.
 - **The database container.** The bundled Docker Compose file uses a fixed local password and publishes
   PostgreSQL on `127.0.0.1` only. Change it if your machine is reachable by others.
 

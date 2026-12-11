@@ -10,10 +10,11 @@ never applied automatically. Design and rationale: [ADR-0009](adr/0009-llm-revie
 
 ```yaml
 reviewer:
-  type: claude_cli        # claude_cli (default) | openai | anthropic | noop (disabled)
-  model: opus             # claude_cli default; required for openai / anthropic
-  # base_url: https://api.anthropic.com      # API types only (same defaults as the extractor)
-  # api_key_env: ANTHROPIC_API_KEY           # the key itself is never stored in the file
+  type: claude_cli        # claude_cli (default) | openai | anthropic | nvidia | openrouter | gemini | groq |
+                          # deepseek | mistral | ollama | lmstudio | noop (disabled); see providers.md
+  model: opus             # claude_cli default; required for most API types (nvidia defaults to Nemotron 3 Ultra)
+  # base_url: https://api.anthropic.com      # API types only (presets fill it in)
+  # api_key_env: ANTHROPIC_API_KEY           # the key itself lives in the environment or ~/.config/lore/env
   timeout: 5m             # one model call
   daily_limit: 100        # model calls per local day; <= 0 = unlimited
   mode: suggest           # suggest (default) | auto
