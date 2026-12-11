@@ -7,6 +7,14 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Upgrade notes
+
+- Run `lore migrate` before starting the new daemon (migration 00005 adds `review_suggestions`).
+- The reviewer is on by default in `suggest` mode with `claude_cli` / `opus` and at most 100 model calls a day.
+  Set `reviewer: { type: noop }` to turn it off.
+
 ### Added
 
 - **LLM inbox reviewer** ([docs/reviewer.md](docs/reviewer.md), [ADR-0009](docs/adr/0009-llm-reviewer.md)). A
@@ -87,7 +95,8 @@ First public release.
   golden set (37 RU/EN queries; hybrid recall@5 0.97, full-text only 0.92).
 - Releases for macOS and Linux (amd64/arm64), a Homebrew cask and a multi-arch GHCR image.
 
-[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/VadimKalaskin/lore/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/VadimKalaskin/lore/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/VadimKalaskin/lore/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/VadimKalaskin/lore/releases/tag/v0.1.0
