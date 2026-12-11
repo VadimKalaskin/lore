@@ -117,7 +117,7 @@ lore demo reset              # removes demo nodes only
 
 - **Everything in Docker** (daemon + PostgreSQL + optional Ollama): [docs/docker.md](docs/docker.md)
 - **Linux** with systemd user units: [docs/linux.md](docs/linux.md)
-- **From source:** `git clone` → `make build` → `bin/lore` (Go and Node 20+ required)
+- **From source:** `git clone` → `make build` → `bin/lore` (Go and Node 22.12+ required)
 
 ## Architecture
 

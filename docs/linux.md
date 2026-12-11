@@ -6,7 +6,7 @@ runs as your normal user; only the Docker setup needs `sudo`.
 
 ## Prerequisites
 
-- Go 1.26 and `make`; Node 20+ only if you want to rebuild the web UI.
+- Go 1.26 and `make`; Node 22.12+ only if you want to rebuild the web UI.
 - Docker Engine with the Compose plugin (`docker compose version`). The Docker daemon must start at boot
   so PostgreSQL comes back after a reboot, and your user must be able to run `docker` without `sudo`
   (`lore backup` and `lore restore` call `docker exec`):

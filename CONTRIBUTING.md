@@ -16,7 +16,7 @@ There is no CLA. By submitting a pull request you agree that your contribution i
 
 ## Development setup
 
-Requirements: Go (see `go.mod`), Node 20+, Docker (integration tests start PostgreSQL via testcontainers).
+Requirements: Go (see `go.mod`), Node 22.12+ (the current LTS is recommended), Docker (integration tests start PostgreSQL via testcontainers).
 
 ```bash
 make build       # npm ci + vite build of web/ (embedded UI) + go build -o bin/lore
@@ -42,7 +42,7 @@ lore does not need cgo.
 | `internal/api` | REST API for the web UI (contract: [docs/api.md](docs/api.md)) |
 | `internal/search`, `internal/embed` | Hybrid search (full-text + vectors, RRF) and embeddings |
 | `internal/ingest`, `internal/extract`, `internal/redact` | Git/docs/session ingestion, LLM extraction, secret redaction |
-| `web/` | Vite + TypeScript UI, embedded into the binary |
+| `web/` | Vite + React + TypeScript UI, embedded into the binary |
 | `docs/adr/` | Architecture decision records |
 
 ## Rules of the road

@@ -109,7 +109,7 @@ lore demo reset              # удаляет только демо-узлы
 
 - **Всё в Docker** (демон + PostgreSQL + Ollama по желанию): [docs/docker.md](docs/docker.md)
 - **Linux** с пользовательскими юнитами systemd: [docs/linux.md](docs/linux.md)
-- **Из исходников:** `git clone` → `make build` → `bin/lore` (нужны Go и Node 20+)
+- **Из исходников:** `git clone` → `make build` → `bin/lore` (нужны Go и Node 22.12+)
 
 ## Устройство
 
