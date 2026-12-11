@@ -2,11 +2,15 @@ import type { Core, ElementDefinition } from 'cytoscape';
 import { useEffect, useRef, useState } from 'react';
 import { KIND_COLORS, api, type Graph, type GraphNode, type Kind, type Meta, type Project } from '../api';
 import { NodePanel } from '../components/NodePanel';
-import { truncate, useCytoscape } from '../components/cy';
+import { bindHover, fitCapped, useCytoscape, type FcoseLayoutOptions } from '../components/cy';
 import { Chips, ErrorBox, ProjectSelect, Spinner, listParam, setParams, toApiError, useApi } from '../lib';
 
 const DEFAULT_KINDS: Kind[] = ['project', 'component', 'decision', 'convention', 'plan', 'change', 'note', 'term', 'ticket'];
 const STATUSES = ['active', 'superseded', 'archived'];
+// Structural nodes get bigger labels; leaf-like kinds smaller ones.
+const MAJOR_KINDS = new Set(['project', 'component']);
+const MINOR_KINDS = new Set(['note', 'term', 'ticket', 'commit', 'source', 'commitment', 'change']);
+
 const EDGE_COLORS: Record<string, string> = {
   belongs_to: '#9ca3af', supersedes: '#a855f7', relates_to: '#64748b', depends_on: '#3b82f6',
   implements: '#ec4899', affects: '#ef4444', derived_from: '#a8a29e', contradicts: '#f97316',
@@ -16,7 +20,8 @@ function elements(nodes: GraphNode[], edges: Graph['edges'], focus: string): Ele
   const out: ElementDefinition[] = nodes.map((n) => ({
     group: 'nodes',
     data: {
-      id: n.id, label: truncate(n.title, 32), kind: n.kind, status: n.status, hop: n.hop,
+      id: n.id, label: n.title, kind: n.kind,
+      weight: MAJOR_KINDS.has(n.kind) ? 2 : MINOR_KINDS.has(n.kind) ? 0 : 1, status: n.status, hop: n.hop,
       color: KIND_COLORS[n.kind], size: 18 + Math.min(26, Math.log2(1 + n.degree) * 4),
       hidden: n.hidden_neighbors, focus: n.id === focus ? 1 : 0,
     },
@@ -32,6 +37,24 @@ function elements(nodes: GraphNode[], edges: Graph['edges'], focus: string): Ele
   return out;
 }
 
+/** Force layout tuned for ego networks; labels count as node size. */
+function forceOptions(n: number, randomize: boolean): FcoseLayoutOptions {
+  return {
+    name: 'fcose',
+    animate: false,
+    randomize,
+    quality: 'default',
+    nodeDimensionsIncludeLabels: true,
+    nodeRepulsion: () => 9000,
+    idealEdgeLength: () => (n > 120 ? 70 : 90),
+    edgeElasticity: () => 0.3,
+    gravity: 0.3,
+    nodeSeparation: 60,
+    packComponents: true,
+    numIter: 2500,
+  };
+}
+
 function runLayout(cy: Core, focus: string) {
   cy.resize();
   const n = cy.nodes().length;
@@ -45,14 +68,10 @@ function runLayout(cy: Core, focus: string) {
           concentric: (node) => 100 - Number(node.data('hop')) * 10 - (node.data('ring') ?? 0),
           levelWidth: () => 1, minNodeSpacing: 4, animate: false,
         })
-      : cy.layout({ name: 'cose', animate: false, nodeRepulsion: () => 20000, idealEdgeLength: () => 110, numIter: 1200, randomize: true });
+      : cy.layout(forceOptions(n, true));
   layout.run();
-  cy.fit(undefined, 40);
-  if (cy.zoom() > 1.8) {
-    cy.zoom(1.8);
-    const f = cy.getElementById(focus);
-    cy.center(f.nonempty() ? f : undefined);
-  }
+  const f = cy.getElementById(focus);
+  fitCapped(cy, 48, 1.5, f.nonempty() ? f : undefined);
 }
 
 export function GraphPage({ params }: { params: URLSearchParams }) {
@@ -92,8 +111,22 @@ export function GraphPage({ params }: { params: URLSearchParams }) {
         selector: 'node',
         style: {
           'background-color': 'data(color)', label: 'data(label)', color: c.text, 'font-size': 10,
-          'text-valign': 'bottom', 'text-margin-y': 3, width: 'data(size)', height: 'data(size)',
-          'text-outline-color': c.panel, 'text-outline-width': 2, 'border-width': 0,
+          'text-valign': 'bottom', 'text-margin-y': 3, width: 'data(size)', height: 'data(size)', 'border-width': 0,
+          // One ellipsized line with a soft backdrop keeps dense clusters legible;
+          // the full title shows on hover / selection.
+          'text-wrap': 'ellipsis', 'text-max-width': '130px',
+          'text-background-color': c.panel, 'text-background-opacity': 0.8, 'text-background-padding': '1px',
+          'text-background-shape': 'roundrectangle',
+          'min-zoomed-font-size': 5,
+        },
+      },
+      { selector: 'node[weight = 2]', style: { 'font-size': 12, 'font-weight': 'bold', 'text-max-width': '180px' } },
+      { selector: 'node[weight = 0]', style: { 'font-size': 9, 'text-max-width': '110px', color: c.muted } },
+      {
+        selector: 'node.hover, node:selected',
+        style: {
+          'text-wrap': 'wrap', 'text-max-width': '240px', 'font-size': 11, color: c.text, 'min-zoomed-font-size': 0,
+          'text-background-opacity': 1, 'z-index': 100,
         },
       },
       { selector: 'node[status = "superseded"]', style: { opacity: 0.35 } },
@@ -113,6 +146,7 @@ export function GraphPage({ params }: { params: URLSearchParams }) {
       { selector: 'edge:selected', style: { label: 'data(type)', 'font-size': 9, color: c.text, 'text-outline-color': c.panel, 'text-outline-width': 2 } },
     ],
     (cy) => {
+      bindHover(cy);
       cy.on('tap', 'node', (e) => setSelected(e.target.id()));
       cy.on('tap', (e) => e.target === cy && setSelected(null));
       cy.on('dbltap', 'node', (e) => expandRef.current(e.target.id()));
@@ -146,7 +180,7 @@ export function GraphPage({ params }: { params: URLSearchParams }) {
       const origin = cy.getElementById(id).position();
       cy.add(els.map((el) => (el.group === 'nodes' ? { ...el, position: { x: origin.x + (Math.random() - 0.5) * 160, y: origin.y + (Math.random() - 0.5) * 160 } } : el)));
       if (fresh.length) {
-        cy.layout({ name: 'cose', animate: false, randomize: false, numIter: 400, nodeRepulsion: () => 9000, idealEdgeLength: () => 80 }).run();
+        cy.layout(forceOptions(cy.nodes().length, false)).run();
       }
       setStats({ nodes: cy.nodes().length, edges: cy.edges().length });
     } catch (e) {
