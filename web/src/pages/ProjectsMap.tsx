@@ -2,7 +2,7 @@ import type { ElementDefinition } from 'cytoscape';
 import { useEffect, useState } from 'react';
 import { KIND_COLORS, type MapEdge, type NodeView, type ProjectMap } from '../api';
 import { NodePanel } from '../components/NodePanel';
-import { useCytoscape } from '../components/cy';
+import { bindHover, fitCapped, useCytoscape, type FcoseLayoutOptions } from '../components/cy';
 import { ErrorBox, KindBadge, Link, Spinner, fmtDate, setParams, useApi } from '../lib';
 
 function edgeLabel(e: MapEdge): string {
@@ -69,23 +69,29 @@ export function ProjectsMapPage({ params }: { params: URLSearchParams }) {
         style: {
           'background-color': 'data(color)', label: 'data(label)', color: c.text, 'font-size': 11, 'text-valign': 'bottom',
           'text-margin-y': 4, width: 'data(size)', height: 'data(size)', 'text-outline-color': c.panel, 'text-outline-width': 2,
-          'text-wrap': 'wrap', 'text-max-width': '160px',
+          'text-wrap': 'wrap', 'text-max-width': '160px', 'min-zoomed-font-size': 6,
+          'text-background-color': c.panel, 'text-background-opacity': 0.8, 'text-background-padding': '1px',
+          'text-background-shape': 'roundrectangle',
         },
       },
       { selector: 'node[global > 0]', style: { 'border-width': 3, 'border-color': '#f59e0b' } },
       { selector: 'node:selected', style: { 'border-width': 3, 'border-color': c.text } },
+      { selector: 'node.hover', style: { 'min-zoomed-font-size': 0, 'z-index': 100 } },
       {
         selector: 'edge',
         style: {
           width: 'data(width)', 'line-color': 'data(color)', 'target-arrow-color': 'data(color)', 'target-arrow-shape': 'triangle',
-          'curve-style': 'bezier', label: 'data(label)', 'font-size': 10, color: c.text, 'text-outline-color': c.panel,
-          'text-outline-width': 2, 'text-rotation': 'autorotate',
+          'curve-style': 'bezier', 'control-point-step-size': 70, label: 'data(label)', 'font-size': 10, color: c.text, 'text-outline-color': c.panel,
+          'text-outline-width': 0, 'text-rotation': 'autorotate', 'text-background-color': c.panel,
+          'text-background-opacity': 0.9, 'text-background-padding': '2px', 'text-background-shape': 'roundrectangle',
+          'min-zoomed-font-size': 7,
         },
       },
       { selector: 'edge[dep = 1][aff = 0]', style: { 'line-style': 'dashed' } },
       { selector: 'edge:selected', style: { 'line-color': c.accent, 'target-arrow-color': c.accent } },
     ],
     (cy) => {
+      bindHover(cy);
       cy.on('tap', 'node', (e) => (setSelEdge(null), setSelNode(e.target.id())));
       cy.on('tap', 'edge', (e) => (setSelNode(null), setSelEdge(e.target.data('edge'))));
       cy.on('tap', (e) => e.target === cy && (setSelNode(null), setSelEdge(null)));
@@ -105,7 +111,7 @@ export function ProjectsMapPage({ params }: { params: URLSearchParams }) {
       return {
         group: 'nodes',
         data: {
-          id: n.id, color: KIND_COLORS[n.kind], size: 24 + Math.min(40, total * 3),
+          id: n.id, color: KIND_COLORS[n.kind], size: 36 + Math.min(36, total * 3),
           label: `${n.slug}\n${n.counts.decision} dec · ${n.counts.change} chg`,
           global: n.affected_by_global.decision + n.affected_by_global.change,
         },
@@ -126,12 +132,29 @@ export function ProjectsMapPage({ params }: { params: URLSearchParams }) {
     }
     cy.elements().remove();
     cy.add(els);
-    cy.layout({ name: nodes.length > 1 ? 'cose' : 'grid', animate: false, nodeRepulsion: () => 40000, idealEdgeLength: () => 220, randomize: true }).run();
-    cy.fit(undefined, 60);
-    if (cy.zoom() > 1.6) {
-      cy.zoom(1.6);
-      cy.center();
+    cy.resize();
+    const n = nodes.length;
+    if (n < 2) {
+      cy.layout({ name: 'grid', animate: false }).run();
+    } else if (n < 10) {
+      // A few projects: an even ring, sized for its labels rather than the
+      // canvas, so 3 nodes neither huddle in a corner nor get blown up.
+      const r = Math.max(230, n * 60);
+      const w = cy.width();
+      const h = cy.height();
+      cy.layout({
+        name: 'circle', animate: false, avoidOverlap: true, nodeDimensionsIncludeLabels: true,
+        startAngle: -Math.PI / 2, sort: (a, b) => b.data('size') - a.data('size'),
+        boundingBox: { x1: w / 2 - r, y1: h / 2 - r, w: 2 * r, h: 2 * r },
+      }).run();
+    } else {
+      const opts: FcoseLayoutOptions = {
+        name: 'fcose', animate: false, randomize: true, nodeDimensionsIncludeLabels: true,
+        nodeRepulsion: () => 20000, idealEdgeLength: () => 180, nodeSeparation: 100, packComponents: true,
+      };
+      cy.layout(opts).run();
     }
+    fitCapped(cy, 80, 1.4);
   }, [res.data, connectedOnly]);
 
   const names = new Map((res.data?.nodes ?? []).map((n) => [n.id, n.slug]));

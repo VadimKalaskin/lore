@@ -1,6 +1,12 @@
 // Cytoscape helpers shared by the Graph and Projects map screens.
 import cytoscape, { type Core, type StylesheetJson } from 'cytoscape';
+import fcose, { type FcoseLayoutOptions } from 'cytoscape-fcose';
 import { useEffect, useRef } from 'react';
+
+// fCoSE: spectral + force layout; faster than built-in cose and far
+// better at keeping dense clusters (and their labels) apart.
+cytoscape.use(fcose);
+export type { FcoseLayoutOptions };
 
 export interface CyColors {
   text: string;
@@ -30,7 +36,6 @@ export function useCytoscape(style: (c: CyColors) => StylesheetJson, onReady: (c
       style: style(themeColors()),
       minZoom: 0.1,
       maxZoom: 3,
-      wheelSensitivity: 0.3,
       boxSelectionEnabled: false,
     });
     cyRef.current = cy;
@@ -51,6 +56,20 @@ export function useCytoscape(style: (c: CyColors) => StylesheetJson, onReady: (c
   return { ref, cyRef };
 }
 
-export function truncate(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+/**
+ * Fits the graph into the viewport with padding, never zooming in past
+ * maxZoom: a handful of nodes should look normal-sized, not blown up.
+ */
+export function fitCapped(cy: Core, padding: number, maxZoom: number, center?: cytoscape.CollectionArgument) {
+  cy.fit(undefined, padding);
+  if (cy.zoom() > maxZoom) {
+    cy.zoom(maxZoom);
+    cy.center(center);
+  }
+}
+
+/** Marks the hovered node with the `hover` class (styles show its full label). */
+export function bindHover(cy: Core) {
+  cy.on('mouseover', 'node', (e) => void e.target.addClass('hover'));
+  cy.on('mouseout', 'node', (e) => void e.target.removeClass('hover'));
 }
