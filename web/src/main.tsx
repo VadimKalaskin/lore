@@ -89,7 +89,8 @@ function HealthBadge() {
       clearInterval(t);
     };
   }, []);
-  const state = down ? 'down' : h?.status === 'ok' ? 'ok' : h ? 'warn' : 'unknown';
+  const degraded = h && (h.status !== 'ok' || h.ollama === 'down' || h.extractor === 'down');
+  const state = down ? 'down' : h && !degraded ? 'ok' : h ? 'warn' : 'unknown';
   const title = down
     ? 'Daemon unreachable'
     : h

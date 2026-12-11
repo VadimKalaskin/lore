@@ -151,6 +151,7 @@ export interface WriteResult {
 
 export interface Health {
   status: string; db: string; version: string; uptime_s: number; ollama: string; extractor: string;
+  ollama_detail?: string; ollama_checked_at?: string; extractor_detail?: string; extractor_checked_at?: string;
 }
 
 type Section<T> = T | { error: ApiErrorBody };

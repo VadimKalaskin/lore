@@ -1082,13 +1082,20 @@ reachable, `503` otherwise (same body shape; this endpoint does not use the erro
   "version": "0.3.0",
   "uptime_s": 5321,
   "ollama": "ok",
-  "extractor": "unknown"
+  "ollama_detail": "http://127.0.0.1:11434, model bge-m3:latest",
+  "ollama_checked_at": "2026-12-11T05:02:10Z",
+  "extractor": "down",
+  "extractor_detail": "claude not found in PATH (needed for the claude_cli extractor and `lore install claude`)",
+  "extractor_checked_at": "2026-12-11T05:00:40Z"
 }
 ```
 
 `status`: `ok` | `degraded` (DB down). `db`: `ok` or the error text. `ollama` and `extractor`:
-`ok` | `down` | `disabled` | `unknown` — last known state from the workers, never probed synchronously
-(added in P3/P4; until then `unknown`). Ollama down does **not** make `status` degraded (S6).
+`ok` | `down` | `disabled` | `unknown`. The endpoint never probes them itself: `lore serve` runs the same
+checks as `lore doctor` in the background (Ollama every 30 s, the extractor every 5 min) and the endpoint
+returns the last result. `unknown` only appears until the first probe finishes; `disabled` means no Ollama
+URL or the `noop` extractor. `*_detail` (the reason, never a secret) and `*_checked_at` are present once a
+probe has run. Ollama down does **not** make `status` degraded (S6).
 
 ### 10.2 `GET /api/v1/health/report` — Health screen
 

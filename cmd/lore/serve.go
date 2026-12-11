@@ -57,6 +57,7 @@ func newServeCmd(a *app) *cobra.Command {
 			}
 			svc := service.New(st, service.WithEmbedder(emb),
 				service.WithExtractor(cfg.Extractor.Type, cfg.Extractor.DailyLimit))
+			runProbes(ctx, svc, healthProbes(cfg, emb != nil), log.With("component", "health"))
 			if !noWorkers {
 				worker, err := newWorker(cfg, svc, log.With("component", "queue"))
 				if err != nil {

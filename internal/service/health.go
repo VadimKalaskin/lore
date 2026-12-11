@@ -27,19 +27,59 @@ func WithExtractor(kind string, dailyLimit int) Option {
 	return func(s *Service) { s.extractorKind, s.extractorLimit = kind, dailyLimit }
 }
 
+// Health components whose state comes from background probes.
+const (
+	ComponentOllama    = "ollama"
+	ComponentExtractor = "extractor"
+)
+
+// ComponentState is the last probe result of one component.
+type ComponentState struct {
+	State     string    // StateOK or StateDown
+	Detail    string    // human-readable reason, never secrets
+	CheckedAt time.Time // when the probe ran
+}
+
+// SetComponentState records a probe result (the daemon probes Ollama and
+// the extractor in the background; health endpoints only read the result).
+func (s *Service) SetComponentState(name string, st ComponentState) {
+	s.probeMu.Lock()
+	defer s.probeMu.Unlock()
+	if s.probes == nil {
+		s.probes = map[string]ComponentState{}
+	}
+	s.probes[name] = st
+}
+
+// Component returns the last probe result and whether one exists.
+func (s *Service) Component(name string) (ComponentState, bool) {
+	s.probeMu.RLock()
+	defer s.probeMu.RUnlock()
+	st, ok := s.probes[name]
+	return st, ok
+}
+
 // OllamaState is the last known Ollama state: disabled without an embedder,
-// otherwise unknown (it is never probed synchronously, docs/api.md).
+// unknown until the first background probe, then ok or down.
 func (s *Service) OllamaState() string {
 	if s.emb == nil {
 		return StateDisabled
 	}
-	return StateUnknown
+	return s.probedState(ComponentOllama)
 }
 
-// ExtractorState is disabled for the noop extractor, otherwise unknown.
+// ExtractorState is disabled for the noop extractor, unknown until the first
+// background probe, then ok or down.
 func (s *Service) ExtractorState() string {
 	if s.extractorKind == "noop" {
 		return StateDisabled
+	}
+	return s.probedState(ComponentExtractor)
+}
+
+func (s *Service) probedState(name string) string {
+	if st, ok := s.Component(name); ok {
+		return st.State
 	}
 	return StateUnknown
 }

@@ -20,6 +20,21 @@ function state(s: unknown) {
   return <span className={cls}>{v}</span>;
 }
 
+// A probed component: its state, the probe's explanation and when it ran.
+function probed(services: Record<string, string | number>, name: string) {
+  const detail = services[`${name}_detail`];
+  const at = services[`${name}_checked_at`];
+  const v = String(services[name]);
+  return (
+    <>
+      {state(v)}
+      {v === 'unknown' && <div className="muted small">checking…</div>}
+      {detail && <div className="muted small">{String(detail)}</div>}
+      {at && <div className="muted small">checked {ago(String(at))}</div>}
+    </>
+  );
+}
+
 export function HealthPage(_: { params: URLSearchParams }) {
   const res = useApi<HealthReport>('/health/report');
   const r = res.data;
@@ -38,8 +53,8 @@ export function HealthPage(_: { params: URLSearchParams }) {
             <h2>Services</h2>
             <dl className="kv">
               <dt>database</dt><dd>{state(r.services.db)}</dd>
-              <dt>ollama</dt><dd>{state(r.services.ollama)}</dd>
-              <dt>extractor</dt><dd>{state(r.services.extractor)}</dd>
+              <dt>ollama</dt><dd>{probed(r.services, 'ollama')}</dd>
+              <dt>extractor</dt><dd>{probed(r.services, 'extractor')}</dd>
               <dt>version</dt><dd>{r.services.version}</dd>
               <dt>uptime</dt><dd>{Math.round(Number(r.services.uptime_s) / 60)} min</dd>
             </dl>

@@ -6,6 +6,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/VadimKalaskin/lore/internal/embed"
@@ -62,6 +63,10 @@ type Service struct {
 	// Reported by the Health screen (WithExtractor).
 	extractorKind  string
 	extractorLimit int
+
+	// Last background probe results (SetComponentState).
+	probeMu sync.RWMutex
+	probes  map[string]ComponentState
 }
 
 // Option configures a Service.

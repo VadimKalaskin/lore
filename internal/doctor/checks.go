@@ -115,7 +115,7 @@ func ClaudeCLICheck() Check {
 	return Check{Name: "claude cli", Run: func(ctx context.Context) (Status, string) {
 		path, err := exec.LookPath("claude")
 		if err != nil {
-			return Warn, "claude not found in PATH (needed for extraction in P4 and `lore install claude`)"
+			return Warn, "claude not found in PATH (needed for the claude_cli extractor and `lore install claude`)"
 		}
 		out, err := exec.CommandContext(ctx, path, "--version").Output()
 		if err != nil {
