@@ -24,10 +24,40 @@
               "ACME-306"
             ],
             "title": "ACME-306 fix ws reconnect"
+          },
+          {
+            "affects": [
+              "mobile"
+            ],
+            "at": "<time>",
+            "breaking": true,
+            "change_type": "api_contract",
+            "id": "<id-4>",
+            "kind": "change",
+            "status": "active",
+            "title": "Rename ws action chat.send to chat.message"
           }
         ],
         "project": "be",
         "project_id": "<id-2>"
+      },
+      {
+        "commit_buckets": null,
+        "items": [
+          {
+            "at": "<time>",
+            "end": null,
+            "id": "<id-12>",
+            "kind": "plan",
+            "plan_status": "idea",
+            "status": "active",
+            "steps_done": 0,
+            "steps_total": 0,
+            "title": "Drop the old push server"
+          }
+        ],
+        "project": "mobile",
+        "project_id": "<id-3>"
       }
     ],
     "to": "<time>",

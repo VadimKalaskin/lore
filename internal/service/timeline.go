@@ -86,7 +86,13 @@ type timedItem struct {
 
 // Timeline returns decisions, changes, plans and commits per project lane.
 func (s *Service) Timeline(ctx context.Context, in TimelineInput) (Timeline, error) {
-	now := s.now().UTC().Truncate(time.Second)
+	// Round "now" up to the next whole second: items created during the
+	// current second must be inside the default window (the range end is
+	// exclusive), and the output stays stable to the second.
+	now := s.now().UTC()
+	if t := now.Truncate(time.Second); !t.Equal(now) {
+		now = t.Add(time.Second)
+	}
 	to := now
 	if in.To != nil {
 		to = in.To.UTC()
