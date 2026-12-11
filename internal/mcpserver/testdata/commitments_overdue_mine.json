@@ -4,7 +4,7 @@
     "items": [
       {
         "commitment_status": "open",
-        "counterparty": "Aidos",
+        "counterparty": "Alice",
         "direction": "i_owe",
         "done_at": null,
         "due": "<date>",
@@ -13,7 +13,7 @@
         "overdue": true,
         "project": null,
         "project_id": null,
-        "summary": "Aidos — Send the Q3 report — <date>",
+        "summary": "Alice — Send the Q3 report — <date>",
         "title": "Send the Q3 report",
         "updated_at": "<time>",
         "version": 1

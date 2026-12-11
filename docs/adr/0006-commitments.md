@@ -8,7 +8,7 @@
 
 The user wants to record their own plans and promises quickly. Before P7 a `plan` could only be created by an
 agent (`lore_remember`) or the generic CLI; the UI had no create form, and there was no way to record a
-promise ("I told Aidos I'd send the report by Friday", "Marat owes me the API keys"). Promises differ from
+promise ("I told Alice I'd send the report by Friday", "Bob owes me the API keys"). Promises differ from
 plans: they always have a counterparty, a direction, often a due date, and they are binary (open / done).
 
 This extends the schema (a new kind) and the MCP contract (a new tool), so it needs an ADR. The product decisions below were made by the user; this ADR records them and the

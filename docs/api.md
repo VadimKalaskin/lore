@@ -399,8 +399,8 @@ MCP output — `{items, total}`, active commitment nodes only (drafts stay in th
 {
   "items": [
     {
-      "id": "…", "title": "Send the Q3 report", "summary": "Aidos — Send the Q3 report — 2026-10-16",
-      "direction": "i_owe", "counterparty": "Aidos", "due": "2026-10-16", "commitment_status": "open",
+      "id": "…", "title": "Send the Q3 report", "summary": "Alice — Send the Q3 report — 2026-10-16",
+      "direction": "i_owe", "counterparty": "Alice", "due": "2026-10-16", "commitment_status": "open",
       "done_at": null, "origin": "manual", "overdue": true, "project": null, "project_id": null,
       "version": 1, "updated_at": "…"
     }
@@ -1049,7 +1049,7 @@ Query (default `status=all`). Response `200` — always five groups, in this ord
     { "group": "no_due",    "items": [] },
     { "group": "done",      "items": [] }
   ],
-  "counterparties": ["Marat", "Aidos", "HR"],
+  "counterparties": ["Bob", "Alice", "HR"],
   "overdue": 3
 }
 ```

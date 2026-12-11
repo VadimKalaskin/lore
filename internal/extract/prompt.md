@@ -26,8 +26,8 @@ Kinds:
 - note — a fact, a gotcha (a trap someone fell into) or a how-to worth remembering.
 - term — a glossary term defined in the source, with aliases if given.
 - commitment — an explicit promise with a person or team on the other side: the user promises to do
-  something ("I'll send Aidos the report by Friday", "сделаю X к пятнице") — `direction: i_owe`; or
-  someone promises the user ("Marat will share the keys tomorrow") — `direction: owed_to_me`. Fill
+  something ("I'll send Alice the report by Friday", "сделаю X к пятнице") — `direction: i_owe`; or
+  someone promises the user ("Bob will share the keys tomorrow") — `direction: owed_to_me`. Fill
   `commitment.counterparty` with who is on the other side, as named in the source. Fill `commitment.due`
   (YYYY-MM-DD) only when the source gives a calendar date; keep relative deadlines ("by Friday",
   "к пятнице") in `body` as written. `title` is what is promised, as an action ("Send the Q3 report").

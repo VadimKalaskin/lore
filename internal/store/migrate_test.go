@@ -52,11 +52,11 @@ func TestCommitmentMigrationRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	st := store.New(pool)
 	n, err := st.CreateNode(ctx, store.NewNode{Kind: domain.KindCommitment, Title: "Send the report", CreatedBy: "user",
-		Attrs: json.RawMessage(`{"direction":"i_owe","counterparty":"Aidos","commitment_status":"open","origin":"manual"}`)})
+		Attrs: json.RawMessage(`{"direction":"i_owe","counterparty":"Alice","commitment_status":"open","origin":"manual"}`)})
 	if err != nil {
 		t.Fatalf("create commitment: %v", err)
 	}
-	if n.Summary != "Aidos — Send the report" {
+	if n.Summary != "Alice — Send the report" {
 		t.Fatalf("summary = %q", n.Summary)
 	}
 	db := stdlib.OpenDBFromPool(pool)

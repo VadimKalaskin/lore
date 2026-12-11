@@ -64,7 +64,7 @@ func TestPromiseCLI(t *testing.T) {
 	ctx := context.Background()
 	tomorrow := time.Now().AddDate(0, 0, 1).Format(time.DateOnly)
 
-	out, err := run(t, a, "promise", "add", "Send", "the", "Q3", "report", "--to", "Aidos", "--due", "tomorrow")
+	out, err := run(t, a, "promise", "add", "Send", "the", "Q3", "report", "--to", "Alice", "--due", "tomorrow")
 	if err != nil || !strings.HasPrefix(out, "commitment active: ") {
 		t.Fatalf("add: %q %v", out, err)
 	}
@@ -75,14 +75,14 @@ func TestPromiseCLI(t *testing.T) {
 	}
 	c, _ := domain.DecodeCommitment(n.Attrs)
 	if n.Kind != domain.KindCommitment || n.Title != "Send the Q3 report" || n.ProjectID != nil || n.CreatedBy != "user" ||
-		c.Counterparty != "Aidos" || c.Due != tomorrow || c.Direction != domain.DirectionIOwe || c.CommitmentStatus != "open" || c.Origin != "manual" {
+		c.Counterparty != "Alice" || c.Due != tomorrow || c.Direction != domain.DirectionIOwe || c.CommitmentStatus != "open" || c.Origin != "manual" {
 		t.Fatalf("node %+v attrs %+v", n, c)
 	}
-	if n.Summary != "Aidos — Send the Q3 report — "+tomorrow {
+	if n.Summary != "Alice — Send the Q3 report — "+tomorrow {
 		t.Fatalf("summary = %q", n.Summary)
 	}
 
-	out, err = run(t, a, "promise", "add", "Share the staging keys", "--to", "Marat", "--owed-to-me", "--due", "2020-01-02", "--project", "be")
+	out, err = run(t, a, "promise", "add", "Share the staging keys", "--to", "Bob", "--owed-to-me", "--due", "2020-01-02", "--project", "be")
 	if err != nil {
 		t.Fatalf("add owed-to-me: %q %v", out, err)
 	}

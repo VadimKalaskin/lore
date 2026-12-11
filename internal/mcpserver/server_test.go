@@ -313,15 +313,15 @@ func TestCommitmentsGolden(t *testing.T) {
 	day := func(n int) string { return time.Now().AddDate(0, 0, n).Format(time.DateOnly) }
 	h.call("commitment_remember", "lore_remember", map[string]any{
 		"kind": "commitment", "title": "Send the Q3 report", "body": "Promised on the Monday sync.",
-		"attrs": map[string]any{"counterparty": "Aidos", "due": day(-2)},
+		"attrs": map[string]any{"counterparty": "Alice", "due": day(-2)},
 	})
 	h.call("commitment_remember_owed", "lore_remember", map[string]any{
 		"kind": "commitment", "title": "Share the staging API keys", "body": "",
-		"attrs": map[string]any{"counterparty": "Marat", "due": day(1), "direction": "owed_to_me", "origin": "chat"},
+		"attrs": map[string]any{"counterparty": "Bob", "due": day(1), "direction": "owed_to_me", "origin": "chat"},
 	})
 	h.call("commitment_remember_project", "lore_remember", map[string]any{
 		"kind": "commitment", "title": "Review the gateway PR", "body": "", "project": "be",
-		"attrs": map[string]any{"counterparty": "Marat"},
+		"attrs": map[string]any{"counterparty": "Bob"},
 	})
 	h.call("commitment_remember_missing_counterparty_error", "lore_remember", map[string]any{
 		"kind": "commitment", "title": "Something", "body": "",
@@ -329,7 +329,7 @@ func TestCommitmentsGolden(t *testing.T) {
 
 	h.call("commitments_open", "lore_commitments", map[string]any{})
 	h.call("commitments_overdue_mine", "lore_commitments", map[string]any{"status": "overdue", "direction": "i_owe"})
-	h.call("commitments_counterparty", "lore_commitments", map[string]any{"counterparty": "mar", "project": "mobile"})
+	h.call("commitments_counterparty", "lore_commitments", map[string]any{"counterparty": "bo", "project": "mobile"})
 	h.call("commitments_due_before", "lore_commitments", map[string]any{"due_before": day(0)})
 	h.call("commitments_bad_status_error", "lore_commitments", map[string]any{"status": "late"})
 	h.call("context_commitment_reminder", "lore_context", map[string]any{"project": h.mobDir})
