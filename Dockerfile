@@ -26,7 +26,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 
 # --- runtime: alpine rather than distroless because git ingestion shells out
 # to git, and the healthcheck needs wget.
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates git tzdata \
     && adduser -D -H -u 10001 -h /home/lore lore \
     && mkdir -p /home/lore && chown lore:lore /home/lore
