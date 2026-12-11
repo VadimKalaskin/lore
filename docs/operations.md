@@ -28,6 +28,7 @@ projects:                             # optional: which subfolders of a monorepo
 ticket_patterns: ['\b[A-Z][A-Z0-9]+-\d+\b']
 ollama: { url: http://127.0.0.1:11434, model: bge-m3 }
 extractor: { type: claude_cli, min_session_turns: 6, daily_limit: 30, model: sonnet, timeout: 15m }
+reviewer: { type: claude_cli, model: opus, daily_limit: 100, mode: suggest, auto_threshold: 0.9 }
 secrets_denylist: ['.env*', '*sa.json', '*.pem', '*.key', 'id_rsa*']
 log_dir: ~/Library/Logs/lore          # Linux: ${XDG_STATE_HOME:-~/.local/state}/lore/logs
 backup: { dir: ~/lore-backups, container: lore-postgres, keep: 14 }
@@ -36,7 +37,8 @@ backup: { dir: ~/lore-backups, container: lore-postgres, keep: 14 }
 Environment overrides: `LORE_DATABASE_URL`, `LORE_LISTEN`, `LORE_LOG_DIR` (`-` = stderr), `LORE_OLLAMA_URL`.
 `LORE_LISTEN_ALLOW_ANY=1` exists for containers only (see [docker.md](docker.md) and ADR-0007).
 
-The extractor (`claude_cli`, `openai`, `anthropic`, `noop`) is described in [extractors.md](extractors.md).
+The extractor (`claude_cli`, `openai`, `anthropic`, `noop`) is described in [extractors.md](extractors.md), the
+inbox reviewer (suggested verdicts for drafts, `lore review suggest|auto|eval`) in [reviewer.md](reviewer.md).
 
 ## CLI tour
 

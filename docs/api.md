@@ -678,6 +678,7 @@ Drafts come from `lore_propose` and the P4 extractors. The queue is every node w
 | `kinds?[]` | kind | all |
 | `source_type?` | `file\|session\|claude_mem\|manual` | all |
 | `sort?` | `created_at` \| `confidence` | `created_at` (oldest first; `confidence` = highest first) |
+| `verdict?` | `approve\|reject\|merge\|rescope\|needs_human\|none` | all (reviewer suggestion filter; `none` = no open suggestion) |
 | `limit?`, `cursor?` | | 50, max 200 |
 
 Response `200`:
@@ -704,12 +705,19 @@ Response `200`:
       "duplicates": [
         { "id": "…", "kind": "convention", "title": "Prefix commits with ACME-xxx", "status": "active", "similarity": 0.94 }
       ],
-      "links": [{ "type": "affects", "to_id": "…", "peer": { "id": "…", "kind": "project", "title": "acme-mobile", "status": "active" } }]
+      "links": [{ "type": "affects", "to_id": "…", "peer": { "id": "…", "kind": "project", "title": "acme-mobile", "status": "active" } }],
+      "suggestion": {
+        "verdict": "merge", "confidence": 0.93, "reason": "Same rule as the active convention; adds the ticket format.",
+        "merge_into": "…", "merge_title": "Prefix commits with ACME-xxx", "rescope_to": null,
+        "model": "opus", "prompt_version": "2026-12-11.1", "created_at": "…", "applied_at": null, "applied_by": null
+      }
     }
   ],
   "next_cursor": null,
   "total": 7,
-  "counts": { "decision": 3, "convention": 2, "note": 2 }
+  "counts": { "decision": 3, "convention": 2, "note": 2 },
+  "verdicts": { "merge": 1, "reject": 3, "none": 3 },
+  "reviewer": { "model": "opus", "mode": "suggest", "auto_threshold": 0.9, "auto_actions": ["reject", "merge", "rescope"] }
 }
 ```
 
@@ -721,6 +729,15 @@ Response `200`:
   first, max 5. `similarity` is cosine (P3+) or trigram similarity of the title (until P3).
 - `links`: edges the draft already has (proposed `affects`, `relates_to`, …), excluding `derived_from`.
 - `counts`: drafts per kind under the current filters except `kinds` (for tab badges).
+- `suggestion`: the LLM reviewer's open verdict on the draft ([docs/reviewer.md](reviewer.md), ADR-0009), or
+  `null` (not judged yet, dismissed, or the reviewer is disabled). `verdict`: `approve` (optional `patch` with
+  `title`/`summary`/`body`/`attrs` edits), `reject`, `merge` (`merge_into` is an active node of the same kind,
+  `merge_title` its title), `rescope` (`rescope_to` is a project slug or `"global"`) or `needs_human`.
+  `confidence` is 0..1. `applied_at`/`applied_by` are set once it was applied (a rescoped draft stays in the
+  queue). A suggestion never changes the draft by itself.
+- `verdicts`: drafts per open-suggestion verdict (`none` = without one) under the project, source and kind
+  filters. `reviewer`: how the reviewer runs (`null` when `reviewer.type: noop`); the UI uses
+  `auto_threshold` for "Accept confident suggestions".
 
 ### 6.2 `POST /api/v1/review/{id}:approve` **[write]** — approve or edit+approve
 
@@ -796,6 +813,61 @@ Response `200`:
 
 Bulk reject is `POST /api/v1/review:reject` with the same body and response shape (`status: "rejected"`);
 _P5 note:_ its counter is `rejected` instead of `approved`.
+
+### 6.6 `POST /api/v1/drafts/{id}/suggestion/apply` **[write]** — accept the reviewer's suggestion
+
+Body: `{}`. Applies the stored verdict through the regular review operations as the user (a human clicked
+it, so `approve` is allowed here, with the suggested `patch` if any): `reject` (reason = the suggestion's
+reason), `merge` into `merge_into` (6.4 without a patch), or `rescope` (the draft moves to `rescope_to` and
+**stays a draft**; the history reason is `review: rescope to <slug>: …`). `needs_human` → `400`.
+
+Response `200`:
+
+```json
+{ "draft_id": "…", "verdict": "merge", "id": "<node now holding the knowledge>", "status": "active", "version": 4 }
+```
+
+`project` is added for `rescope`. `404` when the draft has no suggestion, `409` when the node is not a draft
+any more or the suggestion was already applied or dismissed.
+
+### 6.7 `POST /api/v1/drafts/{id}/suggestion/dismiss` **[write]**
+
+Body: `{}`. Hides the suggestion (the human disagrees); the draft stays in the queue and the reviewer does not
+judge it again unless asked (`lore review suggest --draft <id>`). Response `200` —
+`{"draft_id": "…", "dismissed": true}`; `404` without an open suggestion.
+
+### 6.8 `POST /api/v1/drafts/{id}/reopen` **[write]** — undo a reject, merge or auto rescope
+
+Body: `{"reason": "…"}` (optional). Puts a closed draft back into the queue:
+
+- `rejected` by a reject → `draft` again (history reason `review: reopen`);
+- closed by a merge (`merged into <id>`) → the merge target's title, summary, body, tags and attrs are restored
+  from the version before the merge (a new version `review: undo merge of draft <id>`) and the copied
+  `derived_from` edges are removed, then the draft is reopened; `409` if the target changed after the merge;
+- an open draft whose last change was a rescope → moved back to its previous scope.
+
+An applied update (`applied to <id>`) was a human approval and cannot be reopened (`409`). The draft's
+suggestion is dismissed, so auto mode does not repeat the action. Response `200` —
+`{"draft_id": "…", "status": "draft", "undone": "reject" | "merge" | "rescope", "project"?: "…"}`.
+
+### 6.9 `GET /api/v1/review/auto` — auto-review history
+
+Query: `limit?` (default 50, max 500). Suggestions applied by the reviewer itself (`reviewer.mode: auto`, actor
+`reviewer:<model>`), newest first:
+
+```json
+{
+  "total": 2,
+  "items": [
+    { "draft_id": "…", "title": "Restarted Redis today", "kind": "note", "status": "rejected", "project": "acme-api",
+      "verdict": "reject", "confidence": 0.97, "reason": "One-off session chatter.", "merge_into": null,
+      "rescope_to": null, "applied_at": "…", "applied_by": "reviewer:opus", "undoable": true }
+  ]
+}
+```
+
+`undoable` is true while 6.8 can revert the action (rejected or merged and not reopened yet; a rescoped draft
+still in the queue).
 
 ---
 
@@ -1086,15 +1158,18 @@ reachable, `503` otherwise (same body shape; this endpoint does not use the erro
   "ollama_checked_at": "2026-12-11T05:02:10Z",
   "extractor": "down",
   "extractor_detail": "claude not found in PATH (needed for the claude_cli extractor and `lore install claude`)",
-  "extractor_checked_at": "2026-12-11T05:00:40Z"
+  "extractor_checked_at": "2026-12-11T05:00:40Z",
+  "reviewer": "ok",
+  "reviewer_detail": "claude_cli, model opus, mode suggest: 2.1.273 (Claude Code) (/usr/local/bin/claude)",
+  "reviewer_checked_at": "2026-12-11T05:00:40Z"
 }
 ```
 
-`status`: `ok` | `degraded` (DB down). `db`: `ok` or the error text. `ollama` and `extractor`:
+`status`: `ok` | `degraded` (DB down). `db`: `ok` or the error text. `ollama`, `extractor` and `reviewer`:
 `ok` | `down` | `disabled` | `unknown`. The endpoint never probes them itself: `lore serve` runs the same
-checks as `lore doctor` in the background (Ollama every 30 s, the extractor every 5 min) and the endpoint
-returns the last result. `unknown` only appears until the first probe finishes; `disabled` means no Ollama
-URL or the `noop` extractor. `*_detail` (the reason, never a secret) and `*_checked_at` are present once a
+checks as `lore doctor` in the background (Ollama every 30 s, the extractor and the reviewer every 5 min) and
+the endpoint returns the last result. `unknown` only appears until the first probe finishes; `disabled` means
+no Ollama URL or the `noop` extractor / reviewer. `*_detail` (the reason, never a secret) and `*_checked_at` are present once a
 probe has run. Ollama down does **not** make `status` degraded (S6).
 
 ### 10.2 `GET /api/v1/health/report` — Health screen
@@ -1125,6 +1200,10 @@ Response `200`:
       "oldest_queued_at": null, "last_error": "claude -p exited 1: …" }
   ],
   "extractor_budget": { "used_today": 4, "daily_limit": 30 },
+  "reviewer": {
+    "type": "claude_cli", "model": "opus", "mode": "suggest", "auto_threshold": 0.9,
+    "used_today": 12, "daily_limit": 100, "pending": { "reject": 3, "approve": 5, "needs_human": 1 }
+  },
   "sync": [
     {
       "project": "acme-api", "project_id": "…", "path": "/Users/alice/code/acme-api",
@@ -1167,6 +1246,9 @@ Response `200`:
 
 - `counters.nodes`: per kind, per status; statuses with zero are omitted.
 - `commitments` _(P7)_: active commitments with `commitment_status = open` and how many of them are overdue.
+- `reviewer`: the LLM inbox reviewer: model calls today (counter `review:count:<date>`) against
+  `daily_limit`, the mode and threshold, and open suggestions of open drafts by verdict; `null` when
+  `reviewer.type: noop` (ADR-0009).
 - Sections whose producer does not exist yet are still present: `queues: []` and `extractor_budget: null`
   before P3/P4; `embeddings` is always computed from `nodes.embedding_status`.
 - `queues`: one row per `ingest_jobs.type` that has ever existed. `done_24h` counts jobs finished in the last
@@ -1243,6 +1325,10 @@ Not for the UI. Its error responses move to the envelope; the hook only checks t
 | POST | `/api/v1/review/{id}:merge` | merge into node | ✔ | Inbox (`m`) |
 | POST | `/api/v1/review:approve` | bulk approve | ✔ | Inbox |
 | POST | `/api/v1/review:reject` | bulk reject | ✔ | Inbox |
+| POST | `/api/v1/drafts/{id}/suggestion/apply` | accept the reviewer's suggestion | ✔ | Inbox (`s`, "Accept confident") |
+| POST | `/api/v1/drafts/{id}/suggestion/dismiss` | dismiss the suggestion | ✔ | Inbox |
+| POST | `/api/v1/drafts/{id}/reopen` | undo reject / merge / auto rescope | ✔ | Inbox (auto-review Undo) |
+| GET | `/api/v1/review/auto` | auto-review history | | Inbox |
 | GET | `/api/v1/projects` | projects + components | | everywhere (selectors) |
 | GET | `/api/v1/projects/map` | inter-project edges | | Projects map |
 | GET | `/api/v1/conventions/matrix` | project × category | | Conventions |
