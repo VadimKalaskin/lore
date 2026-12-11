@@ -331,7 +331,11 @@ func TestAPITruncatesInput(t *testing.T) {
 	t.Setenv(testKeyEnv, testKey)
 	var userLen atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req chatRequest
+		var req struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		userLen.Store(int64(len([]rune(req.Messages[1].Content))))
 		_, _ = io.WriteString(w, openAIAnswer(`{"drafts":[]}`))
