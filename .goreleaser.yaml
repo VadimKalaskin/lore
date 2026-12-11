@@ -95,7 +95,7 @@ homebrew_casks:
       lore needs PostgreSQL 17 with pgvector. The quickest way is Docker:
         curl -fsSLO https://raw.githubusercontent.com/VadimKalaskin/lore/main/deploy/docker-compose.yml
         docker compose -f docker-compose.yml up -d
-        lore migrate && lore install
+        lore migrate && lore install claude && lore install launchd
       Embeddings (optional) need Ollama with bge-m3: ollama pull bge-m3
       Docs: https://github.com/VadimKalaskin/lore#readme
     # The binary is not signed/notarized; drop the quarantine bit so macOS
