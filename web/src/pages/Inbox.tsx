@@ -1,6 +1,9 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KIND_COLORS, api, type BulkOutcome, type Inbox, type InboxItem, type ReviewOutcome } from '../api';
+import {
+  KIND_COLORS, api, type ApplyResult, type AutoReviewHistory, type BulkOutcome, type Inbox, type InboxItem, type InboxReviewer,
+  type ReopenResult, type ReviewOutcome, type Suggestion, type Verdict,
+} from '../api';
 import {
   Chips, Empty, ErrorBox, KindBadge, Link, Markdown, Modal, ProjectSelect, Spinner, StatusBadge, ago, isTyping,
   listParam, navigate, prettyValue, setParams, toApiError, toast, useApi,
@@ -11,6 +14,122 @@ const PAGE = 50;
 function Confidence({ v }: { v: number | null }) {
   if (v === null || v === undefined) return <span className="conf muted">conf —</span>;
   return <span className={`conf ${v < 0.7 ? 'low' : ''}`}>conf {Math.round(v * 100)}%</span>;
+}
+
+const VERDICT_LABEL: Record<Verdict, string> = {
+  approve: 'approve', reject: 'reject', merge: 'merge', rescope: 'rescope', needs_human: 'needs human',
+};
+const VERDICTS: Verdict[] = ['approve', 'reject', 'merge', 'rescope', 'needs_human'];
+/** Verdicts the bulk "accept confident" action may apply (never approve). */
+const BULK_VERDICTS: Verdict[] = ['reject', 'merge', 'rescope'];
+
+function VerdictBadge({ s }: { s: Suggestion }) {
+  return (
+    <span className={`badge verdict v-${s.verdict}`} title={`LLM reviewer: ${s.reason}`}>
+      {VERDICT_LABEL[s.verdict]} {Math.round(s.confidence * 100)}%
+    </span>
+  );
+}
+
+/** What accepting the suggestion does, in words. */
+function suggestionAction(s: Suggestion): string {
+  switch (s.verdict) {
+    case 'approve':
+      return s.patch && Object.keys(s.patch).length ? 'approve with the suggested edits' : 'approve';
+    case 'reject':
+      return 'reject';
+    case 'merge':
+      return `merge into “${s.merge_title ?? s.merge_into}”`;
+    case 'rescope':
+      return `move to ${s.rescope_to} (stays a draft)`;
+    default:
+      return 'nothing — needs your judgement';
+  }
+}
+
+function SuggestionPanel(props: {
+  s: Suggestion; busy: boolean; onAccept: () => void; onDismiss: () => void;
+}) {
+  const s = props.s;
+  const patch = s.patch ?? {};
+  return (
+    <div className={`suggestion v-${s.verdict}`}>
+      <div className="row small">
+        <strong>LLM reviewer</strong>
+        <VerdictBadge s={s} />
+        <span className="muted">{s.model} · {ago(s.created_at)}</span>
+        <span className="spacer" />
+        {s.verdict !== 'needs_human' && (
+          <button className="btn small primary" disabled={props.busy} onClick={props.onAccept} title={`Accept: ${suggestionAction(s)}`}>
+            Accept <kbd>s</kbd>
+          </button>
+        )}
+        <button className="btn small" disabled={props.busy} onClick={props.onDismiss} title="Hide this suggestion">Dismiss</button>
+      </div>
+      <div style={{ marginTop: '6px' }}>{s.reason}</div>
+      <div className="muted small" style={{ marginTop: '4px' }}>
+        Accepting will {suggestionAction(s)}.
+        {s.merge_into && <> <Link href={`/node/${s.merge_into}`}>open target</Link></>}
+      </div>
+      {Object.keys(patch).length > 0 && (
+        <dl className="kv small" style={{ marginTop: '6px' }}>
+          {Object.entries(patch).map(([k, v]) => (
+            <Fragment key={k}>
+              <dt>{k}</dt>
+              <dd>{prettyValue(v)}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function AutoHistoryModal(props: {
+  history: AutoReviewHistory | null; error: string; busy: boolean; onUndo: (id: string) => void; onClose: () => void;
+}) {
+  const h = props.history;
+  return (
+    <Modal title="Auto-review history" onClose={props.onClose} wide>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Actions the reviewer applied on its own in <code>reviewer.mode: auto</code> (reject, merge, rescope — never approve).
+        Undo puts the draft back into the inbox and dismisses the suggestion.
+      </p>
+      {props.error && <div className="error-box">{props.error}</div>}
+      {!h && !props.error && <Spinner />}
+      {h && !h.items.length && <Empty>No automatic actions yet.</Empty>}
+      {h && h.items.length > 0 && (
+        <table className="data">
+          <thead>
+            <tr><th>When</th><th>Action</th><th>Draft</th><th>Reason</th><th /></tr>
+          </thead>
+          <tbody>
+            {h.items.map((it) => (
+              <tr key={it.draft_id}>
+                <td className="muted small" title={it.applied_at}>{ago(it.applied_at)}</td>
+                <td>
+                  <span className={`badge verdict v-${it.verdict}`}>{VERDICT_LABEL[it.verdict]} {Math.round(it.confidence * 100)}%</span>
+                  {it.rescope_to && <div className="muted small">→ {it.rescope_to}</div>}
+                </td>
+                <td>
+                  <KindBadge kind={it.kind} /> <Link href={`/node/${it.draft_id}`}>{it.title}</Link>{' '}
+                  <span className="muted small">{it.project ?? 'global'}</span> <StatusBadge status={it.status} />
+                </td>
+                <td className="small">{it.reason}</td>
+                <td>
+                  {it.undoable ? (
+                    <button className="btn small" disabled={props.busy} onClick={() => props.onUndo(it.draft_id)}>Undo</button>
+                  ) : (
+                    <span className="muted small">{it.status === 'draft' ? 'in inbox' : '—'}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Modal>
+  );
 }
 
 function AttrsTable({ attrs }: { attrs: Record<string, unknown> }) {
@@ -146,6 +265,7 @@ function MergeModal(props: { item: InboxItem; onClose: () => void; onMerge: (int
 function HelpModal({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
     ['j / ↓', 'next draft'], ['k / ↑', 'previous draft'], ['a', 'approve'], ['e', 'edit, then approve'],
+    ['s', 'accept the LLM reviewer\'s suggestion'],
     ['r', 'reject'], ['m', 'merge into an existing node'], ['x', 'select for bulk actions'],
     ['Shift+A', 'approve selected'], ['Shift+R', 'reject selected'], ['*', 'select all / none'], ['o', 'open the draft page'], ['?', 'this help'],
   ];
@@ -165,7 +285,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Detail({ item }: { item: InboxItem }) {
+function Detail({ item, suggestion }: { item: InboxItem; suggestion?: ReactNode }) {
   const d = item.draft;
   return (
     <div>
@@ -178,6 +298,7 @@ function Detail({ item }: { item: InboxItem }) {
         <Link href={`/node/${d.id}`}>open</Link>
       </div>
       <h2 style={{ marginTop: '8px' }}>{d.title}</h2>
+      {suggestion}
       <h3>Evidence</h3>
       <blockquote className="evidence">{d.evidence || '—'}</blockquote>
       <div className="small muted" style={{ marginTop: '6px' }}>
@@ -256,7 +377,8 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
   const project = params.get('project') ?? '';
   const kinds = listParam(params, 'kinds');
   const sort = params.get('sort') ?? 'created_at';
-  const q = { project, kinds, sort, limit: PAGE };
+  const verdict = params.get('verdict') ?? '';
+  const q = { project, kinds, sort, verdict, limit: PAGE };
   const res = useApi<Inbox>('/review', q);
   const [items, setItems] = useState<InboxItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -264,7 +386,11 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [modal, setModal] = useState<'edit' | 'merge' | 'help' | null>(null);
+  const [modal, setModal] = useState<'edit' | 'merge' | 'help' | 'auto' | null>(null);
+  const [verdicts, setVerdicts] = useState<Record<string, number>>({});
+  const [reviewer, setReviewer] = useState<InboxReviewer | null>(null);
+  const [history, setHistory] = useState<AutoReviewHistory | null>(null);
+  const [historyErr, setHistoryErr] = useState('');
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -273,12 +399,26 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
     setItems(res.data.items);
     setTotal(res.data.total);
     setCounts(res.data.counts);
+    setVerdicts(res.data.verdicts ?? {});
+    setReviewer(res.data.reviewer ?? null);
     setCursor(res.data.next_cursor);
     setSel(0);
     setChecked(new Set());
   }, [res.data]);
 
   const current = items[sel] ?? null;
+
+  const loadHistory = async () => {
+    try {
+      setHistory(await api.get<AutoReviewHistory>('/review/auto', { limit: 50 }));
+      setHistoryErr('');
+    } catch (e) {
+      setHistoryErr(toApiError(e).message);
+    }
+  };
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
   const loadMore = async () => {
     if (!cursor) return;
@@ -303,6 +443,14 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
       return n;
     });
     setChecked((s) => new Set([...s].filter((id) => !gone.has(id))));
+    setVerdicts((v) => {
+      const n = { ...v };
+      removed.forEach((x) => {
+        const k = x.suggestion && !x.suggestion.applied_at ? x.suggestion.verdict : 'none';
+        n[k] = Math.max(0, (n[k] ?? 1) - 1);
+      });
+      return n;
+    });
     setSel((i) => Math.min(i, Math.max(0, items.length - removed.length - 1)));
     window.dispatchEvent(new Event('drafts-changed'));
   };
@@ -331,6 +479,95 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
     run(`Rejected: ${it.draft.title}`, () => api.post(`/review/${it.draft.id}:reject`, { reason: 'rejected in inbox' }), [it.draft.id]);
   const merge = (it: InboxItem, into: string, reason: string) =>
     run(`Merged: ${it.draft.title}`, () => api.post<ReviewOutcome>(`/review/${it.draft.id}:merge`, { into_id: into, reason }), [it.draft.id]);
+  /** Replaces one item in place (e.g. after a rescope or a dismiss). */
+  const patchItem = (id: string, fn: (x: InboxItem) => InboxItem) => setItems((xs) => xs.map((x) => (x.draft.id === id ? fn(x) : x)));
+
+  const accept = async (it: InboxItem) => {
+    const s = it.suggestion;
+    if (!s || s.verdict === 'needs_human' || busy) return;
+    setBusy(true);
+    try {
+      const r = await api.post<ApplyResult>(`/drafts/${it.draft.id}/suggestion/apply`, {});
+      if (r.verdict === 'rescope') {
+        patchItem(it.draft.id, (x) => ({
+          ...x, draft: { ...x.draft, project: r.project ?? null }, suggestion: { ...s, applied_at: new Date().toISOString(), applied_by: 'user' },
+        }));
+        toast(`Moved to ${r.project ?? 'global'}: ${it.draft.title} (still a draft)`);
+      } else {
+        drop([it.draft.id]);
+        toast(`${VERDICT_LABEL[r.verdict]}: ${it.draft.title}`);
+      }
+    } catch (e) {
+      const err = toApiError(e);
+      toast(`${err.body.code}: ${err.message}`, 'err');
+      if (err.status === 409) drop([it.draft.id]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dismiss = async (it: InboxItem) => {
+    if (!it.suggestion || busy) return;
+    setBusy(true);
+    try {
+      await api.post(`/drafts/${it.draft.id}/suggestion/dismiss`, {});
+      const v = it.suggestion.verdict;
+      patchItem(it.draft.id, (x) => ({ ...x, suggestion: null }));
+      setVerdicts((c) => ({ ...c, [v]: Math.max(0, (c[v] ?? 1) - 1), none: (c.none ?? 0) + 1 }));
+      toast('Suggestion dismissed');
+    } catch (e) {
+      toast(toApiError(e).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const threshold = reviewer?.auto_threshold ?? 0.9;
+  const confident = useMemo(
+    () => items.filter((x) => x.suggestion && !x.suggestion.applied_at && BULK_VERDICTS.includes(x.suggestion.verdict) && x.suggestion.confidence >= threshold),
+    [items, threshold],
+  );
+  const acceptConfident = async () => {
+    if (!confident.length || busy) return;
+    const byVerdict = BULK_VERDICTS.map((v) => [v, confident.filter((x) => x.suggestion?.verdict === v).length] as const).filter(([, n]) => n);
+    const summary = byVerdict.map(([v, n]) => `${n} ${v}`).join(', ');
+    if (!window.confirm(`Accept ${confident.length} suggestion(s) at or above ${Math.round(threshold * 100)}%: ${summary}?\nApprove suggestions are never included. Each action can be undone from the draft's page or the auto-review history.`)) return;
+    setBusy(true);
+    let ok = 0;
+    let failed = 0;
+    const closed: string[] = [];
+    for (const it of confident) {
+      try {
+        const r = await api.post<ApplyResult>(`/drafts/${it.draft.id}/suggestion/apply`, {});
+        ok++;
+        if (r.verdict !== 'rescope') closed.push(it.draft.id);
+      } catch {
+        failed++;
+      }
+    }
+    setBusy(false);
+    drop(closed);
+    toast(`Accepted ${ok}${failed ? `, ${failed} failed` : ''}`, failed ? 'err' : 'ok');
+    if (closed.length !== ok) res.reload();
+  };
+
+  const undo = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await api.post<ReopenResult>(`/drafts/${id}/reopen`, { reason: 'undo auto-review in inbox' });
+      toast(`Undone ${r.undone}: the draft is back in the inbox`);
+      window.dispatchEvent(new Event('drafts-changed'));
+      await loadHistory();
+      res.reload();
+    } catch (e) {
+      const err = toApiError(e);
+      toast(`${err.body.code}: ${err.message}`, 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const bulk = async (approveAll: boolean) => {
     const ids = [...checked];
     if (!ids.length || busy) return;
@@ -384,6 +621,9 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
           break;
         case 'r':
           if (it) reject(it);
+          break;
+        case 's':
+          if (it?.suggestion && !it.suggestion.applied_at) accept(it);
           break;
         case 'm':
           if (it) setModal('merge');
@@ -443,6 +683,7 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
           <span><kbd>a</kbd> approve</span>
           <span><kbd>e</kbd> edit</span>
           <span><kbd>r</kbd> reject</span>
+          <span><kbd>s</kbd> accept suggestion</span>
           <span><kbd>m</kbd> merge</span>
           <span><kbd>x</kbd> select</span>
           <span><kbd>?</kbd> help</span>
@@ -462,7 +703,25 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
           onChange={(v) => setParams({ kinds: v })}
         />
         <span className="muted small">{kindOptions.map((k) => `${k} ${counts[k]}`).join(' · ')}</span>
+        <select className="input" value={verdict} onChange={(e) => setParams({ verdict: (e.target as HTMLSelectElement).value })} aria-label="Reviewer verdict">
+          <option value="">Any suggestion</option>
+          {VERDICTS.map((v) => (
+            <option key={v} value={v}>{VERDICT_LABEL[v]} ({verdicts[v] ?? 0})</option>
+          ))}
+          <option value="none">no suggestion ({verdicts.none ?? 0})</option>
+        </select>
         <span className="spacer" />
+        {(reviewer?.mode === 'auto' || (history?.total ?? 0) > 0) && (
+          <button className="btn" onClick={() => { setModal('auto'); loadHistory(); }} title="Actions the reviewer applied on its own">
+            Auto-review ({history?.total ?? 0})
+          </button>
+        )}
+        {reviewer && (
+          <button className="btn" disabled={!confident.length || busy} onClick={acceptConfident}
+            title={`Apply reject / merge / rescope suggestions with confidence ≥ ${Math.round(threshold * 100)}% (never approve)`}>
+            Accept confident ≥ {Math.round(threshold * 100)}% ({confident.length})
+          </button>
+        )}
         <button className="btn" disabled={!checked.size || busy} onClick={() => bulk(false)} title="Shift+R">
           Reject selected ({checked.size})
         </button>
@@ -474,7 +733,7 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
       {res.loading && !items.length ? (
         <Spinner />
       ) : !items.length ? (
-        <Empty>Inbox zero: no drafts{kinds.length || project ? ' match the filters' : ''}.</Empty>
+        <Empty>Inbox zero: no drafts{kinds.length || project || verdict ? ' match the filters' : ''}.</Empty>
       ) : (
         <div className="inbox" style={{ flex: 1, minHeight: 0 }}>
           <div className="card inbox-list" ref={listRef} role="listbox" aria-label="Drafts">
@@ -508,6 +767,7 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
                     <Confidence v={it.draft.confidence} />
                     {it.update_of && <span className="badge muted">update</span>}
                     {it.duplicates.length > 0 && <span className="badge err">{it.duplicates.length} dup</span>}
+                    {it.suggestion && !it.suggestion.applied_at && <VerdictBadge s={it.suggestion} />}
                   </div>
                 </div>
               </div>
@@ -519,7 +779,18 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
             )}
           </div>
           <div className="card inbox-detail">
-            {current && <Detail item={current} />}
+            {current && (
+              <Detail
+                item={current}
+                suggestion={current.suggestion && !current.suggestion.applied_at ? (
+                  <SuggestionPanel s={current.suggestion} busy={busy} onAccept={() => accept(current)} onDismiss={() => dismiss(current)} />
+                ) : current.suggestion?.applied_at ? (
+                  <div className="muted small">Reviewer suggestion applied ({VERDICT_LABEL[current.suggestion.verdict]}) by {current.suggestion.applied_by}.</div>
+                ) : reviewer ? (
+                  <div className="muted small">No reviewer suggestion yet — the daemon judges new drafts every few minutes.</div>
+                ) : null}
+              />
+            )}
             {current && (
               <div className="row" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
                 <button className="btn primary" disabled={busy} onClick={() => approve(current)}>Approve <kbd>a</kbd></button>
@@ -552,6 +823,9 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
         />
       )}
       {modal === 'help' && <HelpModal onClose={() => setModal(null)} />}
+      {modal === 'auto' && (
+        <AutoHistoryModal history={history} error={historyErr} busy={busy} onUndo={undo} onClose={() => setModal(null)} />
+      )}
     </div>
   );
 }

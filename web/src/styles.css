@@ -181,6 +181,18 @@ blockquote.evidence {
 .inbox-detail { overflow: auto; min-height: 0; padding: 14px 16px; }
 .inbox-detail h2 { font-size: 18px; }
 .conf { font-variant-numeric: tabular-nums; }
+.badge.verdict { font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+.badge.verdict.v-approve { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.badge.verdict.v-reject { background: var(--err-soft); color: var(--err); border-color: color-mix(in srgb, var(--err) 30%, transparent); }
+.badge.verdict.v-merge { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.badge.verdict.v-rescope { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.badge.verdict.v-needs_human { background: var(--panel-2); color: var(--muted); border-color: var(--border); }
+.suggestion { margin: 10px 0 4px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); border-left-width: 4px; background: var(--panel-2); }
+.suggestion.v-approve { border-left-color: var(--ok); }
+.suggestion.v-reject { border-left-color: var(--err); }
+.suggestion.v-merge { border-left-color: var(--accent); }
+.suggestion.v-rescope { border-left-color: var(--warn); }
+.suggestion.v-needs_human { border-left-color: var(--muted); }
 .conf.low { color: var(--warn); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .split > div { min-width: 0; }
