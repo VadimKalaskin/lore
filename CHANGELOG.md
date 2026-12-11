@@ -7,6 +7,32 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+### Added
+
+- **LLM inbox reviewer** ([docs/reviewer.md](docs/reviewer.md), [ADR-0009](docs/adr/0009-llm-reviewer.md)). A
+  new `reviewer:` config section (default `claude_cli` with `opus`, `daily_limit: 100`, `mode: suggest`)
+  makes `lore serve` suggest a verdict for every draft — approve, reject, merge, rescope or needs_human — with a
+  confidence and a reason, based on similar active nodes, the project's conventions and your past decisions on
+  similar drafts. Suggestions are stored in the new `review_suggestions` table (migration 00005) and never
+  change the graph by themselves.
+- Opt-in `mode: auto` applies confident reject / merge / rescope suggestions (`auto_threshold`, default 0.9)
+  as `reviewer:<model>` with `auto-review:` reasons. **Approve is never automatic**; config validation rejects
+  it in `auto_actions`. Every automatic action is reversible.
+- `lore review suggest`, `lore review auto` and `lore review eval` (read-only replay on your past decisions:
+  confusion matrix, precision per confidence threshold, coverage). `lore review` shows the suggestion and
+  accepts it with `y`.
+- REST: `suggestion` and `verdicts` in `GET /api/v1/review` (new `verdict` filter),
+  `POST /api/v1/drafts/{id}/suggestion/apply|dismiss`, `POST /api/v1/drafts/{id}/reopen` (undo a reject, a
+  merge or an automatic rescope), `GET /api/v1/review/auto`; `reviewer` in `/api/v1/health` and the Health
+  report.
+- Inbox: verdict badges, `s` to accept a suggestion, a verdict filter, "Accept confident ≥ threshold" for
+  reject / merge / rescope, and an auto-review history with Undo. Health shows the reviewer's state and budget.
+
+### Changed
+
+- The extractor's `claude -p` and HTTP provider code moved into a shared `internal/llm` package used by both
+  the extractor and the reviewer; behaviour and error messages are unchanged.
+
 ## [0.1.2]
 
 ### Fixed

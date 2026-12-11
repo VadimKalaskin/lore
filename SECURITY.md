@@ -37,8 +37,11 @@ defaults are deliberately strict.
   `LORE_LISTEN_ALLOW_ANY=1` environment variable (never from the config file), and the bundled compose file
   publishes the port on the host's `127.0.0.1` only (ADR-0007).
 - **Third-party LLM providers.** With the `openai` or `anthropic` extractor, redacted document and session text
-  is sent to that provider. Use `claude_cli` with your own subscription, or a local OpenAI-compatible server
-  (Ollama, LM Studio), if that's not acceptable.
+  is sent to that provider. The same applies to the inbox reviewer (`reviewer:` with `openai` or `anthropic`):
+  for every judged draft the provider receives the draft and its evidence quote, similar active nodes, the
+  project's conventions, project slugs and past review decisions with their reasons. Use `claude_cli` with
+  your own subscription, a local OpenAI-compatible server (Ollama, LM Studio), or `type: noop`, if that's not
+  acceptable. The reviewer never approves a draft on its own ([ADR-0009](docs/adr/0009-llm-reviewer.md)).
 - **The database container.** The bundled Docker Compose file uses a fixed local password and publishes
   PostgreSQL on `127.0.0.1` only. Change it if your machine is reachable by others.
 

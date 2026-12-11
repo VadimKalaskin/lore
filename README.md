@@ -30,7 +30,9 @@ lore treats engineering knowledge as structured data:
 - **A graph across projects.** A breaking API change in `acme-api` `affects` `acme-web` and `acme-mobile`, and
   agents working there see it.
 - **The LLM never writes directly.** Anything extracted from docs or sessions lands in a review inbox as a
-  draft with a verbatim quote. It becomes active only after you approve it.
+  draft with a verbatim quote. It becomes active only after you approve it. An optional LLM reviewer
+  suggests a verdict for each draft (approve, reject, merge, rescope) learned from your past decisions; it can
+  clear confident rejects and duplicates on its own, reversibly, but never approves.
 - **Hybrid search, RU + EN.** Full-text plus bge-m3 vectors fused with RRF. Without Ollama it falls back to
   full-text and keeps working.
 
@@ -183,6 +185,7 @@ Run it yourself with `lore eval` against a database seeded with `lore demo seed`
 - [docs/operations.md](docs/operations.md): configuration, CLI tour, ingestion, background services, updates,
   backup/restore, Obsidian export, uninstall
 - [docs/extractors.md](docs/extractors.md): LLM providers for draft extraction
+- [docs/reviewer.md](docs/reviewer.md): the LLM inbox reviewer (suggest / auto modes, `lore review eval`)
 - [docs/clients.md](docs/clients.md): Cursor, Codex and other MCP clients
 - [docs/docker.md](docs/docker.md) · [docs/linux.md](docs/linux.md)
 - [docs/api.md](docs/api.md): REST API used by the web UI
