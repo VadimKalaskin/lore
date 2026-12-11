@@ -1,35 +1,35 @@
-import type { ComponentChildren } from 'preact';
+import type { ReactNode } from 'react';
 import type { NodeView } from '../api';
 import { ErrorBox, KindBadge, Link, Markdown, Spinner, StatusBadge, fmtTime, useApi } from '../lib';
 
 /** Side panel with a node's essentials (Graph, Projects map). */
-export function NodePanel(props: { id: string; actions?: ComponentChildren; onClose?: () => void }) {
+export function NodePanel(props: { id: string; actions?: ReactNode; onClose?: () => void }) {
   const res = useApi<NodeView>(`/nodes/${props.id}`, { with_edges: true });
   const v = res.data;
   return (
-    <div class="card side-panel">
-      <div class="row">
-        <span class="muted small">Node</span>
-        <span class="spacer" />
+    <div className="card side-panel">
+      <div className="row">
+        <span className="muted small">Node</span>
+        <span className="spacer" />
         {props.onClose && (
-          <button class="btn ghost small" onClick={props.onClose} aria-label="Close panel">✕</button>
+          <button className="btn ghost small" onClick={props.onClose} aria-label="Close panel">✕</button>
         )}
       </div>
       <ErrorBox error={res.error} />
       {res.loading && !v && <Spinner />}
       {v && (
         <>
-          <div class="row" style={{ marginTop: '4px' }}>
+          <div className="row" style={{ marginTop: '4px' }}>
             <KindBadge kind={v.node.kind} />
             <StatusBadge status={v.node.status} />
-            <span class="small muted">{v.project ?? 'global'} · v{v.node.version}</span>
+            <span className="small muted">{v.project ?? 'global'} · v{v.node.version}</span>
           </div>
           <h2 style={{ margin: '8px 0' }}>
             <Link href={`/node/${v.node.id}`}>{v.node.title}</Link>
           </h2>
-          {v.node.summary && v.node.summary !== v.node.title && <p class="muted">{v.node.summary}</p>}
-          <div class="row" style={{ margin: '8px 0' }}>
-            <Link href={`/node/${v.node.id}`} class="btn small">Open page</Link>
+          {v.node.summary && v.node.summary !== v.node.title && <p className="muted">{v.node.summary}</p>}
+          <div className="row" style={{ margin: '8px 0' }}>
+            <Link href={`/node/${v.node.id}`} className="btn small">Open page</Link>
             {props.actions}
           </div>
           {v.node.body && (
@@ -38,10 +38,10 @@ export function NodePanel(props: { id: string; actions?: ComponentChildren; onCl
             </div>
           )}
           <h3>Edges ({v.edges?.length ?? 0})</h3>
-          <ul class="edge-list small">
+          <ul className="edge-list small">
             {(v.edges ?? []).slice(0, 40).map((e, i) => (
               <li key={i}>
-                <span class="badge muted">
+                <span className="badge muted">
                   {e.direction === 'out' ? '→' : '←'} {e.type}
                 </span>
                 {e.peer ? (
@@ -50,13 +50,13 @@ export function NodePanel(props: { id: string; actions?: ComponentChildren; onCl
                     <Link href={`/node/${e.peer.id}`}>{e.peer.title}</Link>
                   </>
                 ) : (
-                  <span class="mono">{e.direction === 'out' ? e.to_id : e.from_id}</span>
+                  <span className="mono">{e.direction === 'out' ? e.to_id : e.from_id}</span>
                 )}
               </li>
             ))}
-            {(v.edges?.length ?? 0) > 40 && <li class="muted">… {v.edges!.length - 40} more on the node page</li>}
+            {(v.edges?.length ?? 0) > 40 && <li className="muted">… {v.edges!.length - 40} more on the node page</li>}
           </ul>
-          <div class="small muted" style={{ marginTop: '8px' }}>Updated {fmtTime(v.node.updated_at)} by {v.node.created_by}</div>
+          <div className="small muted" style={{ marginTop: '8px' }}>Updated {fmtTime(v.node.updated_at)} by {v.node.created_by}</div>
         </>
       )}
     </div>

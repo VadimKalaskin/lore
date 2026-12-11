@@ -1,6 +1,6 @@
 // Promises tab of the Plans screen: commitments grouped
 // by due date, done with one key, filtered by direction and counterparty.
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type Commitment, type CommitmentBoard } from '../api';
 import { Empty, ErrorBox, Link, ProjectSelect, Spinner, fmtDate, isTyping, navigate, setParams, toApiError, toast, useApi } from '../lib';
 import { NODES_CHANGED, openQuickAdd } from '../components/QuickAdd';
@@ -104,20 +104,20 @@ export function PromisesView({ params }: { params: URLSearchParams }) {
   const total = res.data?.groups.reduce((n, g) => n + g.items.length, 0) ?? 0;
   return (
     <>
-      <div class="toolbar">
-        <div class="seg small" role="radiogroup" aria-label="Direction">
+      <div className="toolbar">
+        <div className="seg small" role="radiogroup" aria-label="Direction">
           {[
             ['', 'All'],
             ['i_owe', 'I promised'],
             ['owed_to_me', 'Promised to me'],
           ].map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={direction === v} class={`seg-btn ${direction === v ? 'on' : ''}`} onClick={() => setParams({ direction: v })}>
+            <button key={v} type="button" role="radio" aria-checked={direction === v} className={`seg-btn ${direction === v ? 'on' : ''}`} onClick={() => setParams({ direction: v })}>
               {label}
             </button>
           ))}
         </div>
         <input
-          class="input"
+          className="input"
           list="promises-people"
           placeholder="Counterparty"
           aria-label="Filter by counterparty"
@@ -128,35 +128,35 @@ export function PromisesView({ params }: { params: URLSearchParams }) {
           {res.data?.counterparties.map((p) => <option key={p} value={p} />)}
         </datalist>
         <ProjectSelect value={project} onChange={(v) => setParams({ project: v })} />
-        <span class="spacer" />
-        <span class="hotkeys">
+        <span className="spacer" />
+        <span className="hotkeys">
           <span><kbd>j</kbd>/<kbd>k</kbd> move</span>
           <span><kbd>x</kbd> done / reopen</span>
           <span><kbd>o</kbd> open</span>
           <span><kbd>n</kbd> new</span>
         </span>
-        <button class="btn primary small" onClick={() => openQuickAdd('commitment')}>+ Promise</button>
+        <button className="btn primary small" onClick={() => openQuickAdd('commitment')}>+ Promise</button>
       </div>
       <ErrorBox error={res.error} onRetry={res.reload} />
       {res.loading && !res.data && <Spinner />}
       {res.data && total === 0 && (
         <Empty>
           No promises{direction || counterparty || project ? ' match the filters' : ' yet'}. Press <kbd>n</kbd> to add one, or run{' '}
-          <code>lore promise add "Send the report" --to Aidos --due tomorrow</code>.
+          <code>lore promise add "Send the report" --to Alice --due tomorrow</code>.
         </Empty>
       )}
       {groups.map((g) =>
         g.items.length === 0 ? null : (
-          <section key={g.group} class={`promise-group ${g.group}`}>
+          <section key={g.group} className={`promise-group ${g.group}`}>
             <h2>
-              {GROUPS[g.group] ?? g.group} <span class="count muted-count">{g.items.length}</span>
+              {GROUPS[g.group] ?? g.group} <span className="count muted-count">{g.items.length}</span>
             </h2>
-            <div class="card">
+            <div className="card">
               {g.shown.map((c) => {
                 const i = flat.indexOf(c);
                 const closed = c.commitment_status !== 'open';
                 return (
-                  <div key={c.id} class={`promise ${i === sel ? 'sel' : ''} ${closed ? 'closed' : ''}`} onClick={() => setSelId(c.id)}>
+                  <div key={c.id} className={`promise ${i === sel ? 'sel' : ''} ${closed ? 'closed' : ''}`} onClick={() => setSelId(c.id)}>
                     <input
                       type="checkbox"
                       checked={closed}
@@ -166,18 +166,18 @@ export function PromisesView({ params }: { params: URLSearchParams }) {
                       onChange={() => toggle(c)}
                     />
                     <div>
-                      <div class="what">
+                      <div className="what">
                         <Link href={`/node/${c.id}`}>{c.title}</Link>
                       </div>
-                      <div class="meta">
-                        <span class={`dir ${c.direction}`}>{c.direction === 'i_owe' ? 'I promised' : 'promised to me'}</span>
+                      <div className="meta">
+                        <span className={`dir ${c.direction}`}>{c.direction === 'i_owe' ? 'I promised' : 'promised to me'}</span>
                         <span>{c.direction === 'i_owe' ? 'to' : 'by'} <strong>{c.counterparty}</strong></span>
                         {c.project && <span>{c.project}</span>}
                         {c.commitment_status === 'cancelled' && <span>cancelled</span>}
                         {c.origin !== 'manual' && <span>from {c.origin}</span>}
                       </div>
                     </div>
-                    <div class={`small ${c.overdue ? 'overdue' : 'muted'}`}>
+                    <div className={`small ${c.overdue ? 'overdue' : 'muted'}`}>
                       {c.commitment_status === 'done' && c.done_at
                         ? `done ${fmtDate(c.done_at)}`
                         : c.due
@@ -189,7 +189,7 @@ export function PromisesView({ params }: { params: URLSearchParams }) {
               })}
             </div>
             {g.group === 'done' && g.items.length > DONE_SHOWN && (
-              <button class="btn ghost small" onClick={() => setAllDone(!allDone)}>
+              <button className="btn ghost small" onClick={() => setAllDone(!allDone)}>
                 {allDone ? 'Show recent only' : `Show all ${g.items.length}`}
               </button>
             )}

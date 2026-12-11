@@ -1,5 +1,5 @@
 import type { ElementDefinition } from 'cytoscape';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'react';
 import { KIND_COLORS, type MapEdge, type NodeView, type ProjectMap } from '../api';
 import { NodePanel } from '../components/NodePanel';
 import { useCytoscape } from '../components/cy';
@@ -18,21 +18,21 @@ function edgeLabel(e: MapEdge): string {
 function EdgePanel({ edge, names, onClose }: { edge: MapEdge; names: Map<string, string>; onClose: () => void }) {
   const ids = edge.affects?.node_ids ?? [];
   return (
-    <div class="card side-panel">
-      <div class="row">
+    <div className="card side-panel">
+      <div className="row">
         <strong>{names.get(edge.from_id)}</strong> → <strong>{names.get(edge.to_id)}</strong>
-        <span class="spacer" />
-        <button class="btn ghost small" onClick={onClose} aria-label="Close panel">✕</button>
+        <span className="spacer" />
+        <button className="btn ghost small" onClick={onClose} aria-label="Close panel">✕</button>
       </div>
       {edge.depends_on && <p>{names.get(edge.from_id)} depends on {names.get(edge.to_id)}.</p>}
       {edge.affects && (
         <>
-          <p class="small">
+          <p className="small">
             {edge.affects.decisions} decisions, {edge.affects.changes} changes ({edge.affects.breaking_changes} breaking) of{' '}
             {names.get(edge.from_id)} affect {names.get(edge.to_id)}; latest {fmtDate(edge.affects.last_at)}.
           </p>
           <h3>Contributing nodes</h3>
-          <ul class="edge-list">
+          <ul className="edge-list">
             {ids.map((id) => (
               <NodeLine key={id} id={id} />
             ))}
@@ -45,7 +45,7 @@ function EdgePanel({ edge, names, onClose }: { edge: MapEdge; names: Map<string,
 
 function NodeLine({ id }: { id: string }) {
   const r = useApi<NodeView>(`/nodes/${id}`, { with_edges: false });
-  if (!r.data) return <li class="muted mono small">{id}</li>;
+  if (!r.data) return <li className="muted mono small">{id}</li>;
   return (
     <li>
       <KindBadge kind={r.data.node.kind} />
@@ -139,45 +139,45 @@ export function ProjectsMapPage({ params }: { params: URLSearchParams }) {
     ? res.data.nodes.length - new Set(res.data.edges.flatMap((e) => [e.from_id, e.to_id])).size
     : 0;
   return (
-    <div class="page full">
-      <div class="page-head">
+    <div className="page full">
+      <div className="page-head">
         <h1>Projects map</h1>
-        <span class="sub">
+        <span className="sub">
           depends_on and affects between projects; edge labels count decisions and changes (! = breaking)
         </span>
         {res.loading && <Spinner />}
       </div>
-      <div class="toolbar">
-        <select class="input" value={level} onChange={(e) => setParams({ level: (e.target as HTMLSelectElement).value === 'project' ? '' : 'component' })} aria-label="Level">
+      <div className="toolbar">
+        <select className="input" value={level} onChange={(e) => setParams({ level: (e.target as HTMLSelectElement).value === 'project' ? '' : 'component' })} aria-label="Level">
           <option value="project">Projects</option>
           <option value="component">Projects and components</option>
         </select>
-        <label class="check">
+        <label className="check">
           <input type="checkbox" checked={inactive} onChange={(e) => setParams({ include_inactive: (e.target as HTMLInputElement).checked })} />
           count superseded / archived
         </label>
-        <label class="check">
+        <label className="check">
           <input type="checkbox" checked={!connectedOnly} onChange={(e) => setParams({ all: (e.target as HTMLInputElement).checked })} />
           show unconnected ({Math.max(0, hiddenCount)})
         </label>
-        <span class="legend">
-          <span><i style={{ '--c': '#f59e0b' }} /> affects</span>
-          <span><i style={{ '--c': '#ef4444' }} /> with breaking changes</span>
-          <span><i style={{ '--c': '#3b82f6' }} /> depends on (dashed)</span>
-          <span><i style={{ '--c': 'transparent', border: '2px solid #f59e0b' }} /> affected by global</span>
+        <span className="legend">
+          <span><i style={{ '--c': '#f59e0b' } as never} /> affects</span>
+          <span><i style={{ '--c': '#ef4444' } as never} /> with breaking changes</span>
+          <span><i style={{ '--c': '#3b82f6' } as never} /> depends on (dashed)</span>
+          <span><i style={{ '--c': 'transparent', border: '2px solid #f59e0b' } as never} /> affected by global</span>
         </span>
       </div>
       <ErrorBox error={res.error} onRetry={res.reload} />
       {res.data && !res.data.edges.length && (
-        <div class="warn-box">No inter-project edges yet: link decisions and changes with <code>affects</code> or projects with <code>depends_on</code>.</div>
+        <div className="warn-box">No inter-project edges yet: link decisions and changes with <code>affects</code> or projects with <code>depends_on</code>.</div>
       )}
-      <div class={`graph-wrap ${selNode || selEdge ? '' : 'no-panel'}`}>
-        <div ref={ref} class="cy" aria-label="Projects map" />
+      <div className={`graph-wrap ${selNode || selEdge ? '' : 'no-panel'}`}>
+        <div ref={ref} className="cy" aria-label="Projects map" />
         {selNode && (
           <NodePanel
             id={selNode}
             onClose={() => setSelNode(null)}
-            actions={<Link href={`/graph?focus=${selNode}`} class="btn small">Graph</Link>}
+            actions={<Link href={`/graph?focus=${selNode}`} className="btn small">Graph</Link>}
           />
         )}
         {selEdge && <EdgePanel edge={selEdge} names={names} onClose={() => setSelEdge(null)} />}
