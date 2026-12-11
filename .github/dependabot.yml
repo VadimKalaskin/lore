@@ -22,3 +22,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Node majors alternate between LTS and short-lived releases; the
+      # builder image moves to a new LTS by hand.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
