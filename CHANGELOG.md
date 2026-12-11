@@ -7,6 +7,16 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Fixed
+
+- Health: `ollama` and `extractor` were always `unknown`. `lore serve` now probes them in the background
+  (Ollama every 30 s, the extractor every 5 min, the same checks as `lore doctor`) and `/api/v1/health`
+  reports `ok`/`down` with `*_detail` and `*_checked_at`. The Health screen shows the reason, and the header
+  badge turns yellow when either is down.
+- Web UI: readable graph labels (fcose layout) and a balanced projects map for small graphs.
+
 ## [0.1.1]
 
 ### Fixed
@@ -51,6 +61,7 @@ First public release.
   golden set (37 RU/EN queries; hybrid recall@5 0.97, full-text only 0.92).
 - Releases for macOS and Linux (amd64/arm64), a Homebrew cask and a multi-arch GHCR image.
 
-[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/VadimKalaskin/lore/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/VadimKalaskin/lore/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/VadimKalaskin/lore/releases/tag/v0.1.0
