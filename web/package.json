@@ -9,14 +9,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "cytoscape": "3.34.4",
-    "dompurify": "3.4.17",
-    "marked": "18.1.1",
-    "preact": "10.29.8"
+    "cytoscape": "3.35.1",
+    "dompurify": "3.5.1",
+    "marked": "18.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@preact/preset-vite": "2.10.6",
-    "typescript": "5.9.3",
-    "vite": "7.3.7"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   }
 }

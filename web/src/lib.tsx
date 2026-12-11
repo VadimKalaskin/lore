@@ -1,6 +1,6 @@
 // Shared plumbing: routing, data hooks, formatting and small components.
-import type { ComponentChildren, JSX } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { ApiError, KIND_COLORS, type Kind, type Query, type Status, api } from './api';
@@ -44,14 +44,14 @@ export function listParam(p: URLSearchParams, name: string): string[] {
   return (p.get(name) ?? '').split(',').filter(Boolean);
 }
 
-export function Link(props: { href: string; class?: string; title?: string; children: ComponentChildren }) {
-  const onClick = (e: MouseEvent) => {
+export function Link(props: { href: string; className?: string; title?: string; children: ReactNode }) {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     navigate(props.href);
   };
   return (
-    <a href={props.href} class={props.class} title={props.title} onClick={onClick}>
+    <a href={props.href} className={props.className} title={props.title} onClick={onClick}>
       {props.children}
     </a>
   );
@@ -119,9 +119,9 @@ export function Toasts() {
     return () => void toastListeners.delete(setList);
   }, []);
   return (
-    <div class="toasts" role="status" aria-live="polite">
+    <div className="toasts" role="status" aria-live="polite">
       {list.map((t) => (
-        <div key={t.id} class={`toast ${t.kind}`}>{t.text}</div>
+        <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>
       ))}
     </div>
   );
@@ -158,7 +158,7 @@ export function shortId(id: string): string {
 export function KindBadge({ kind }: { kind: Kind | string }) {
   const c = KIND_COLORS[kind as Kind] ?? '#888';
   return (
-    <span class="badge kind" style={{ '--c': c } as JSX.CSSProperties}>
+    <span className="badge kind" style={{ '--c': c } as CSSProperties}>
       {kind}
     </span>
   );
@@ -166,13 +166,13 @@ export function KindBadge({ kind }: { kind: Kind | string }) {
 
 export function StatusBadge({ status }: { status: Status | string }) {
   if (status === 'active') return null;
-  return <span class={`badge status-${status}`}>{status}</span>;
+  return <span className={`badge status-${status}`}>{status}</span>;
 }
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div class="spinner" role="status">
-      <span class="dot" /> {label}
+    <div className="spinner" role="status">
+      <span className="dot" /> {label}
     </div>
   );
 }
@@ -180,10 +180,10 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
 export function ErrorBox({ error, onRetry }: { error: ApiError | null; onRetry?: () => void }) {
   if (!error) return null;
   return (
-    <div class="error-box" role="alert">
+    <div className="error-box" role="alert">
       <strong>{error.body.code}</strong>: {error.body.message}
       {onRetry && (
-        <button class="btn small" onClick={onRetry}>
+        <button className="btn small" onClick={onRetry}>
           Retry
         </button>
       )}
@@ -191,15 +191,15 @@ export function ErrorBox({ error, onRetry }: { error: ApiError | null; onRetry?:
   );
 }
 
-export function Empty({ children }: { children: ComponentChildren }) {
-  return <div class="empty">{children}</div>;
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
 }
 
 marked.setOptions({ gfm: true, breaks: true });
 
 export function Markdown({ text, class: cls }: { text: string; class?: string }) {
   const html = useMemo(() => DOMPurify.sanitize(marked.parse(text ?? '', { async: false }) as string), [text]);
-  return <div class={`markdown ${cls ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className={`markdown ${cls ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** Toggle chips for a multi-value filter. */
@@ -211,8 +211,8 @@ export function Chips(props: {
   label?: string;
 }) {
   return (
-    <div class="chips" role="group" aria-label={props.label}>
-      {props.label && <span class="chips-label">{props.label}</span>}
+    <div className="chips" role="group" aria-label={props.label}>
+      {props.label && <span className="chips-label">{props.label}</span>}
       {props.options.map((o) => {
         const on = props.value.includes(o);
         const c = props.colors?.[o];
@@ -220,9 +220,9 @@ export function Chips(props: {
           <button
             key={o}
             type="button"
-            class={`chip ${on ? 'on' : ''}`}
+            className={`chip ${on ? 'on' : ''}`}
             aria-pressed={on}
-            style={c ? ({ '--c': c } as JSX.CSSProperties) : undefined}
+            style={c ? ({ '--c': c } as CSSProperties) : undefined}
             onClick={() => props.onChange(on ? props.value.filter((x) => x !== o) : [...props.value, o])}
           >
             {o}
@@ -233,7 +233,7 @@ export function Chips(props: {
   );
 }
 
-export function Modal(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean }) {
+export function Modal(props: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // autoFocus only works on page load; focus the first field (or the
   // field marked autofocus) when the dialog opens.
@@ -252,11 +252,11 @@ export function Modal(props: { title: string; onClose: () => void; children: Com
     return () => window.removeEventListener('keydown', onKey, true);
   }, [props.onClose]);
   return (
-    <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div ref={box} class={`modal ${props.wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+      <div ref={box} className={`modal ${props.wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
         <header>
           <h2>{props.title}</h2>
-          <button class="btn ghost" onClick={props.onClose} aria-label="Close">
+          <button className="btn ghost" onClick={props.onClose} aria-label="Close">
             ✕
           </button>
         </header>
@@ -295,7 +295,7 @@ export function useProjects(): { slug: string; id: string }[] {
 export function ProjectSelect(props: { value: string; onChange: (v: string) => void; allLabel?: string }) {
   const projects = useProjects();
   return (
-    <select class="input" value={props.value} onChange={(e) => props.onChange((e.target as HTMLSelectElement).value)} aria-label="Project">
+    <select className="input" value={props.value} onChange={(e) => props.onChange((e.target as HTMLSelectElement).value)} aria-label="Project">
       <option value="">{props.allLabel ?? 'All projects'}</option>
       {projects.map((p) => (
         <option key={p.id} value={p.slug}>

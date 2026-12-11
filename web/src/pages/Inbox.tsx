@@ -1,5 +1,5 @@
-import { Fragment } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Fragment } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KIND_COLORS, api, type BulkOutcome, type Inbox, type InboxItem, type ReviewOutcome } from '../api';
 import {
   Chips, Empty, ErrorBox, KindBadge, Link, Markdown, Modal, ProjectSelect, Spinner, StatusBadge, ago, isTyping,
@@ -9,15 +9,15 @@ import {
 const PAGE = 50;
 
 function Confidence({ v }: { v: number | null }) {
-  if (v === null || v === undefined) return <span class="conf muted">conf —</span>;
-  return <span class={`conf ${v < 0.7 ? 'low' : ''}`}>conf {Math.round(v * 100)}%</span>;
+  if (v === null || v === undefined) return <span className="conf muted">conf —</span>;
+  return <span className={`conf ${v < 0.7 ? 'low' : ''}`}>conf {Math.round(v * 100)}%</span>;
 }
 
 function AttrsTable({ attrs }: { attrs: Record<string, unknown> }) {
   const keys = Object.keys(attrs ?? {});
   if (!keys.length) return null;
   return (
-    <dl class="kv">
+    <dl className="kv">
       {keys.map((k) => (
         <Fragment key={k}>
           <dt>{k}</dt>
@@ -55,7 +55,7 @@ function EditModal(props: { item: InboxItem; onClose: () => void; onSave: (patch
   return (
     <Modal title="Edit and approve" onClose={props.onClose} wide>
       <form
-        class="form"
+        className="form"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -69,31 +69,31 @@ function EditModal(props: { item: InboxItem; onClose: () => void; onSave: (patch
       >
         <label>
           Title
-          <input class="input" value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} autoFocus />
+          <input className="input" value={title} onChange={(e) => setTitle((e.target as HTMLInputElement).value)} autoFocus />
         </label>
         {d.kind !== 'convention' && (
           <label>
             Summary (one line, ≤ 120 characters; empty = first sentence of body)
-            <input class="input" maxLength={120} value={summary} onInput={(e) => setSummary((e.target as HTMLInputElement).value)} />
+            <input className="input" maxLength={120} value={summary} onChange={(e) => setSummary((e.target as HTMLInputElement).value)} />
           </label>
         )}
         <label>
           Body (markdown)
-          <textarea class="input" rows={8} value={body} onInput={(e) => setBody((e.target as HTMLTextAreaElement).value)} />
+          <textarea className="input" rows={8} value={body} onChange={(e) => setBody((e.target as HTMLTextAreaElement).value)} />
         </label>
         <label>
           Tags (comma-separated)
-          <input class="input" value={tags} onInput={(e) => setTags((e.target as HTMLInputElement).value)} />
+          <input className="input" value={tags} onChange={(e) => setTags((e.target as HTMLInputElement).value)} />
         </label>
         <label>
           Attributes (JSON, merged by key; null removes a key)
-          <textarea class="input" rows={6} value={attrs} onInput={(e) => setAttrs((e.target as HTMLTextAreaElement).value)} />
+          <textarea className="input" rows={6} value={attrs} onChange={(e) => setAttrs((e.target as HTMLTextAreaElement).value)} />
         </label>
-        {err && <div class="error-box">{err}</div>}
-        <div class="actions">
-          <span class="muted small"><kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> to approve, <kbd>Esc</kbd> to cancel</span>
-          <button type="button" class="btn" onClick={props.onClose}>Cancel</button>
-          <button type="submit" class="btn primary">Approve edited</button>
+        {err && <div className="error-box">{err}</div>}
+        <div className="actions">
+          <span className="muted small"><kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> to approve, <kbd>Esc</kbd> to cancel</span>
+          <button type="button" className="btn" onClick={props.onClose}>Cancel</button>
+          <button type="submit" className="btn primary">Approve edited</button>
         </div>
       </form>
     </Modal>
@@ -110,33 +110,33 @@ function MergeModal(props: { item: InboxItem; onClose: () => void; onMerge: (int
   return (
     <Modal title="Merge into an existing node" onClose={props.onClose}>
       <form
-        class="form"
+        className="form"
         onSubmit={(e) => {
           e.preventDefault();
           if (into.trim()) props.onMerge(into.trim(), reason);
         }}
       >
-        <p class="muted small" style={{ margin: 0 }}>
+        <p className="muted small" style={{ margin: 0 }}>
           The draft body is appended to the target, the target gets the draft's evidence, and the draft is closed.
           The target must be an active {props.item.draft.kind}.
         </p>
         {targets.map((t) => (
-          <label key={t.id} class="check" style={{ color: 'var(--text)', fontSize: '14px' }}>
+          <label key={t.id} className="check" style={{ color: 'var(--text)', fontSize: '14px' }}>
             <input type="radio" name="into" checked={into === t.id} onChange={() => setInto(t.id)} />
-            {t.title} <span class="muted small">({t.note})</span>
+            {t.title} <span className="muted small">({t.note})</span>
           </label>
         ))}
         <label>
           Target id
-          <input class="input mono" value={into} onInput={(e) => setInto((e.target as HTMLInputElement).value)} autoFocus={!targets.length} placeholder="uuid of an active node" />
+          <input className="input mono" value={into} onChange={(e) => setInto((e.target as HTMLInputElement).value)} autoFocus={!targets.length} placeholder="uuid of an active node" />
         </label>
         <label>
           Reason (optional)
-          <input class="input" value={reason} onInput={(e) => setReason((e.target as HTMLInputElement).value)} placeholder="same rule, better wording" />
+          <input className="input" value={reason} onChange={(e) => setReason((e.target as HTMLInputElement).value)} placeholder="same rule, better wording" />
         </label>
-        <div class="actions">
-          <button type="button" class="btn" onClick={props.onClose}>Cancel</button>
-          <button type="submit" class="btn primary" disabled={!into.trim()}>Merge</button>
+        <div className="actions">
+          <button type="button" className="btn" onClick={props.onClose}>Cancel</button>
+          <button type="submit" className="btn primary" disabled={!into.trim()}>Merge</button>
         </div>
       </form>
     </Modal>
@@ -151,7 +151,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
   ];
   return (
     <Modal title="Inbox shortcuts" onClose={onClose}>
-      <table class="data">
+      <table className="data">
         <tbody>
           {rows.map(([k, v]) => (
             <tr key={k}>
@@ -169,7 +169,7 @@ function Detail({ item }: { item: InboxItem }) {
   const d = item.draft;
   return (
     <div>
-      <div class="row small muted">
+      <div className="row small muted">
         <KindBadge kind={d.kind} />
         <span>{d.project ?? 'global'}</span>
         <Confidence v={d.confidence} />
@@ -179,12 +179,12 @@ function Detail({ item }: { item: InboxItem }) {
       </div>
       <h2 style={{ marginTop: '8px' }}>{d.title}</h2>
       <h3>Evidence</h3>
-      <blockquote class="evidence">{d.evidence || '—'}</blockquote>
-      <div class="small muted" style={{ marginTop: '6px' }}>
+      <blockquote className="evidence">{d.evidence || '—'}</blockquote>
+      <div className="small muted" style={{ marginTop: '6px' }}>
         {item.source ? (
           <>
             Source: <Link href={`/node/${item.source.id}`}>{item.source.title}</Link>{' '}
-            <span class="mono">{item.source.uri}</span> <span class="badge muted">{item.source.source_type}</span>
+            <span className="mono">{item.source.uri}</span> <span className="badge muted">{item.source.source_type}</span>
           </>
         ) : (
           <>Source: proposed directly (lore_propose)</>
@@ -193,16 +193,16 @@ function Detail({ item }: { item: InboxItem }) {
       {item.update_of ? (
         <>
           <h3>Proposed update of an active node</h3>
-          <div class="split">
-            <div class="card pad">
-              <div class="small muted">Current · v{item.update_of.version}</div>
+          <div className="split">
+            <div className="card pad">
+              <div className="small muted">Current · v{item.update_of.version}</div>
               <strong>
                 <Link href={`/node/${item.update_of.id}`}>{item.update_of.title}</Link>
               </strong>
               <Markdown text={item.update_of.body} />
             </div>
-            <div class="card pad">
-              <div class="small muted">Proposed</div>
+            <div className="card pad">
+              <div className="small muted">Proposed</div>
               <strong>{d.title}</strong>
               <Markdown text={d.body} />
             </div>
@@ -222,10 +222,10 @@ function Detail({ item }: { item: InboxItem }) {
       )}
       <h3>Possible duplicates</h3>
       {item.duplicates.length ? (
-        <ul class="edge-list">
+        <ul className="edge-list">
           {item.duplicates.map((x) => (
             <li key={x.id}>
-              <span class="badge muted">{Math.round(x.similarity * 100)}%</span>
+              <span className="badge muted">{Math.round(x.similarity * 100)}%</span>
               <KindBadge kind={x.kind} />
               <Link href={`/node/${x.id}`}>{x.title}</Link>
               <StatusBadge status={x.status} />
@@ -233,16 +233,16 @@ function Detail({ item }: { item: InboxItem }) {
           ))}
         </ul>
       ) : (
-        <div class="muted small">None above the dedup threshold.</div>
+        <div className="muted small">None above the dedup threshold.</div>
       )}
       {item.links.length > 0 && (
         <>
           <h3>Proposed links</h3>
-          <ul class="edge-list">
+          <ul className="edge-list">
             {item.links.map((l) => (
               <li key={l.type + l.to_id}>
-                <span class="badge muted">{l.type}</span>
-                {l.peer ? <Link href={`/node/${l.to_id}`}>{l.peer.title}</Link> : <span class="mono">{l.to_id}</span>}
+                <span className="badge muted">{l.type}</span>
+                {l.peer ? <Link href={`/node/${l.to_id}`}>{l.peer.title}</Link> : <span className="mono">{l.to_id}</span>}
               </li>
             ))}
           </ul>
@@ -433,12 +433,12 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
   const kindOptions = useMemo(() => Object.keys(counts).filter((k) => counts[k] > 0 || kinds.includes(k)).sort(), [counts]);
 
   return (
-    <div class="page full">
-      <div class="page-head">
+    <div className="page full">
+      <div className="page-head">
         <h1>Inbox</h1>
-        <span class="sub">{total} draft{total === 1 ? '' : 's'} waiting for review</span>
-        <span class="spacer" />
-        <span class="hotkeys">
+        <span className="sub">{total} draft{total === 1 ? '' : 's'} waiting for review</span>
+        <span className="spacer" />
+        <span className="hotkeys">
           <span><kbd>j</kbd>/<kbd>k</kbd> move</span>
           <span><kbd>a</kbd> approve</span>
           <span><kbd>e</kbd> edit</span>
@@ -448,9 +448,9 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
           <span><kbd>?</kbd> help</span>
         </span>
       </div>
-      <div class="toolbar">
+      <div className="toolbar">
         <ProjectSelect value={project} onChange={(v) => setParams({ project: v })} />
-        <select class="input" value={sort} onChange={(e) => setParams({ sort: (e.target as HTMLSelectElement).value === 'created_at' ? '' : (e.target as HTMLSelectElement).value })} aria-label="Sort">
+        <select className="input" value={sort} onChange={(e) => setParams({ sort: (e.target as HTMLSelectElement).value === 'created_at' ? '' : (e.target as HTMLSelectElement).value })} aria-label="Sort">
           <option value="created_at">Oldest first</option>
           <option value="confidence">Highest confidence first</option>
         </select>
@@ -461,12 +461,12 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
           colors={KIND_COLORS}
           onChange={(v) => setParams({ kinds: v })}
         />
-        <span class="muted small">{kindOptions.map((k) => `${k} ${counts[k]}`).join(' · ')}</span>
-        <span class="spacer" />
-        <button class="btn" disabled={!checked.size || busy} onClick={() => bulk(false)} title="Shift+R">
+        <span className="muted small">{kindOptions.map((k) => `${k} ${counts[k]}`).join(' · ')}</span>
+        <span className="spacer" />
+        <button className="btn" disabled={!checked.size || busy} onClick={() => bulk(false)} title="Shift+R">
           Reject selected ({checked.size})
         </button>
-        <button class="btn primary" disabled={!checked.size || busy} onClick={() => bulk(true)} title="Shift+A">
+        <button className="btn primary" disabled={!checked.size || busy} onClick={() => bulk(true)} title="Shift+A">
           Approve selected ({checked.size})
         </button>
       </div>
@@ -476,12 +476,12 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
       ) : !items.length ? (
         <Empty>Inbox zero: no drafts{kinds.length || project ? ' match the filters' : ''}.</Empty>
       ) : (
-        <div class="inbox" style={{ flex: 1, minHeight: 0 }}>
-          <div class="card inbox-list" ref={listRef} role="listbox" aria-label="Drafts">
+        <div className="inbox" style={{ flex: 1, minHeight: 0 }}>
+          <div className="card inbox-list" ref={listRef} role="listbox" aria-label="Drafts">
             {items.map((it, i) => (
               <div
                 key={it.draft.id}
-                class={`inbox-item ${i === sel ? 'sel' : ''}`}
+                className={`inbox-item ${i === sel ? 'sel' : ''}`}
                 role="option"
                 aria-selected={i === sel}
                 onClick={() => setSel(i)}
@@ -501,31 +501,31 @@ export function InboxPage({ params }: { params: URLSearchParams }) {
                   }
                 />
                 <div>
-                  <div class="title">{it.draft.title}</div>
-                  <div class="meta">
+                  <div className="title">{it.draft.title}</div>
+                  <div className="meta">
                     <KindBadge kind={it.draft.kind} />
                     <span>{it.draft.project ?? 'global'}</span>
                     <Confidence v={it.draft.confidence} />
-                    {it.update_of && <span class="badge muted">update</span>}
-                    {it.duplicates.length > 0 && <span class="badge err">{it.duplicates.length} dup</span>}
+                    {it.update_of && <span className="badge muted">update</span>}
+                    {it.duplicates.length > 0 && <span className="badge err">{it.duplicates.length} dup</span>}
                   </div>
                 </div>
               </div>
             ))}
             {cursor && (
               <div style={{ padding: '8px' }}>
-                <button class="btn small" onClick={loadMore}>Load more</button>
+                <button className="btn small" onClick={loadMore}>Load more</button>
               </div>
             )}
           </div>
-          <div class="card inbox-detail">
+          <div className="card inbox-detail">
             {current && <Detail item={current} />}
             {current && (
-              <div class="row" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
-                <button class="btn primary" disabled={busy} onClick={() => approve(current)}>Approve <kbd>a</kbd></button>
-                <button class="btn" disabled={busy} onClick={() => setModal('edit')}>Edit + approve <kbd>e</kbd></button>
-                <button class="btn" disabled={busy} onClick={() => setModal('merge')}>Merge into… <kbd>m</kbd></button>
-                <button class="btn danger" disabled={busy} onClick={() => reject(current)}>Reject <kbd>r</kbd></button>
+              <div className="row" style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
+                <button className="btn primary" disabled={busy} onClick={() => approve(current)}>Approve <kbd>a</kbd></button>
+                <button className="btn" disabled={busy} onClick={() => setModal('edit')}>Edit + approve <kbd>e</kbd></button>
+                <button className="btn" disabled={busy} onClick={() => setModal('merge')}>Merge into… <kbd>m</kbd></button>
+                <button className="btn danger" disabled={busy} onClick={() => reject(current)}>Reject <kbd>r</kbd></button>
               </div>
             )}
           </div>

@@ -1,6 +1,6 @@
 // Cytoscape helpers shared by the Graph and Projects map screens.
 import cytoscape, { type Core, type StylesheetJson } from 'cytoscape';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'react';
 
 export interface CyColors {
   text: string;

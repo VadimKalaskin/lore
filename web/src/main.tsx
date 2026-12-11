@@ -1,5 +1,5 @@
-import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import './styles.css';
 import { api, type Health } from './api';
 import { Link, Toasts, isTyping, navigate, useLocation } from './lib';
@@ -55,7 +55,7 @@ function ThemeToggle() {
   const label = { auto: '◐ Auto', dark: '☾ Dark', light: '☀ Light' }[theme];
   return (
     <button
-      class="btn ghost small"
+      className="btn ghost small"
       title={`Theme: ${theme} (click for ${next})`}
       onClick={() => {
         setTheme(next);
@@ -96,8 +96,8 @@ function HealthBadge() {
       ? `db: ${h.db} · ollama: ${h.ollama} · extractor: ${h.extractor} · ${h.version}`
       : 'Checking…';
   return (
-    <Link href="/health" class={`health-dot ${state}`} title={title}>
-      <span class="dot" /> {down ? 'offline' : h ? h.version : '…'}
+    <Link href="/health" className={`health-dot ${state}`} title={title}>
+      <span className="dot" /> {down ? 'offline' : h ? h.version : '…'}
     </Link>
   );
 }
@@ -114,7 +114,7 @@ function DraftCount() {
   useEffect(() => {
     api.get<{ total: number }>('/review', { limit: 1 }).then((r) => setN(r.total), () => setN(null));
   }, [path, tick]);
-  return n ? <span class="count">{n}</span> : null;
+  return n ? <span className="count">{n}</span> : null;
 }
 
 function Shell() {
@@ -159,25 +159,25 @@ function Shell() {
   else if (path.startsWith('/plans')) page = <PlansPage params={params} />;
   else if (path.startsWith('/health')) page = <HealthPage params={params} />;
   else if (path.startsWith('/node/')) page = <NodePage id={decodeURIComponent(path.slice('/node/'.length))} params={params} />;
-  else page = <div class="page"><h1>Not found</h1><p><Link href="/inbox">Go to the inbox</Link></p></div>;
+  else page = <div className="page"><h1>Not found</h1><p><Link href="/inbox">Go to the inbox</Link></p></div>;
 
   const current = path === '/' ? '/inbox' : path;
   return (
-    <div class="shell">
-      <header class="topbar">
-        <Link href="/inbox" class="brand">
-          <span class="logo" aria-hidden="true" /> Lore
+    <div className="shell">
+      <header className="topbar">
+        <Link href="/inbox" className="brand">
+          <span className="logo" aria-hidden="true" /> Lore
         </Link>
         <nav aria-label="Screens">
           {NAV.map((n) => (
-            <Link key={n.path} href={n.path} class={current.startsWith(n.path) ? 'active' : ''} title={`${n.label} (g ${n.key})`}>
+            <Link key={n.path} href={n.path} className={current.startsWith(n.path) ? 'active' : ''} title={`${n.label} (g ${n.key})`}>
               {n.label}
               {n.path === '/inbox' && <DraftCount />}
             </Link>
           ))}
         </nav>
-        <div class="topbar-right">
-          <button class="btn primary small quick-add-btn" title="Quick add a promise, plan, decision or note (n)" onClick={() => openQuickAdd()}>
+        <div className="topbar-right">
+          <button className="btn primary small quick-add-btn" title="Quick add a promise, plan, decision or note (n)" onClick={() => openQuickAdd()}>
             + Add
           </button>
           <HealthBadge />
@@ -192,4 +192,4 @@ function Shell() {
 }
 
 applyTheme(readTheme());
-render(<Shell />, document.getElementById('app')!);
+createRoot(document.getElementById('app')!).render(<Shell />);

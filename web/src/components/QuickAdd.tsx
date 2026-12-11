@@ -1,14 +1,14 @@
 // Quick capture of plans, promises, decisions and notes:
 // `n` anywhere or the "+" button in the header. Saves through POST /nodes as
 // active right away; Enter submits.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'react';
 import { api, type CommitmentBoard, type Direction, type Peer, type WriteResult } from '../api';
 import { Link, Modal, ProjectSelect, isTyping, navigate, toApiError, toast } from '../lib';
 
 type QuickKind = 'plan' | 'commitment' | 'decision' | 'note';
 
 const KINDS: { kind: QuickKind; label: string; hint: string }[] = [
-  { kind: 'commitment', label: 'Promise', hint: 'Send Aidos the Q3 report' },
+  { kind: 'commitment', label: 'Promise', hint: 'Send Alice the Q3 report' },
   { kind: 'plan', label: 'Plan', hint: 'Move push to FCM v1' },
   { kind: 'decision', label: 'Decision', hint: 'Keep WS actions as a contract' },
   { kind: 'note', label: 'Note', hint: 'Redis is only a cache' },
@@ -110,20 +110,20 @@ function QuickAdd(props: { initialKind?: QuickKind; onClose: () => void }) {
   return (
     <Modal title="Quick add" onClose={props.onClose}>
       <form
-        class="form quick-add"
+        className="form quick-add"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <div class="seg" role="radiogroup" aria-label="Type">
+        <div className="seg" role="radiogroup" aria-label="Type">
           {KINDS.map((k) => (
             <button
               key={k.kind}
               type="button"
               role="radio"
               aria-checked={kind === k.kind}
-              class={`seg-btn ${kind === k.kind ? 'on' : ''}`}
+              className={`seg-btn ${kind === k.kind ? 'on' : ''}`}
               onClick={() => pick(k.kind)}
             >
               {k.label}
@@ -133,51 +133,51 @@ function QuickAdd(props: { initialKind?: QuickKind; onClose: () => void }) {
         <label>
           {kind === 'commitment' ? 'What' : 'Title'}
           <input
-            class="input"
-            autofocus
+            className="input"
+            autoFocus
             value={title}
             placeholder={hint}
-            onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
+            onChange={(e) => setTitle((e.target as HTMLInputElement).value)}
           />
         </label>
         {kind === 'commitment' && (
-          <div class="row">
-            <div class="seg small" role="radiogroup" aria-label="Direction">
-              <button type="button" role="radio" aria-checked={direction === 'i_owe'} class={`seg-btn ${direction === 'i_owe' ? 'on' : ''}`} onClick={() => setDirection('i_owe')}>
+          <div className="row">
+            <div className="seg small" role="radiogroup" aria-label="Direction">
+              <button type="button" role="radio" aria-checked={direction === 'i_owe'} className={`seg-btn ${direction === 'i_owe' ? 'on' : ''}`} onClick={() => setDirection('i_owe')}>
                 I promised
               </button>
-              <button type="button" role="radio" aria-checked={direction === 'owed_to_me'} class={`seg-btn ${direction === 'owed_to_me' ? 'on' : ''}`} onClick={() => setDirection('owed_to_me')}>
+              <button type="button" role="radio" aria-checked={direction === 'owed_to_me'} className={`seg-btn ${direction === 'owed_to_me' ? 'on' : ''}`} onClick={() => setDirection('owed_to_me')}>
                 Promised to me
               </button>
             </div>
             <input
-              class="input grow"
+              className="input grow"
               list="quickadd-people"
               value={to}
               placeholder={direction === 'i_owe' ? 'to whom' : 'who'}
               aria-label={direction === 'i_owe' ? 'To whom' : 'Who'}
-              onInput={(e) => setTo((e.target as HTMLInputElement).value)}
+              onChange={(e) => setTo((e.target as HTMLInputElement).value)}
             />
             <datalist id="quickadd-people">
               {people.map((p) => <option key={p} value={p} />)}
             </datalist>
           </div>
         )}
-        <div class="row">
+        <div className="row">
           {(kind === 'commitment' || kind === 'plan') && (
-            <label class="inline">
+            <label className="inline">
               Due
-              <input class="input" type="date" value={due} onInput={(e) => setDue((e.target as HTMLInputElement).value)} />
+              <input className="input" type="date" value={due} onChange={(e) => setDue((e.target as HTMLInputElement).value)} />
             </label>
           )}
-          <label class="inline">
+          <label className="inline">
             Project
             <ProjectSelect value={project} onChange={setProject} allLabel="global" />
           </label>
         </div>
-        {error && <div class="error-box">{error}</div>}
+        {error && <div className="error-box">{error}</div>}
         {dups && (
-          <div class="warn-box">
+          <div className="warn-box">
             Similar {kind} already exists:{' '}
             {dups.map((d, i) => (
               <span key={d.id}>
@@ -185,20 +185,20 @@ function QuickAdd(props: { initialKind?: QuickKind; onClose: () => void }) {
                 <Link href={`/node/${d.id}`}>{d.title}</Link>
               </span>
             ))}
-            . <button type="button" class="btn small" onClick={() => save(true)}>Save anyway</button>
+            . <button type="button" className="btn small" onClick={() => save(true)}>Save anyway</button>
           </div>
         )}
-        <div class="actions">
-          <span class="muted small">
+        <div className="actions">
+          <span className="muted small">
             <kbd>Enter</kbd> save · <kbd>Esc</kbd> close · saved as active
           </span>
-          <span class="spacer" />
+          <span className="spacer" />
           {kind === 'commitment' && (
-            <button type="button" class="btn ghost small" onClick={() => (props.onClose(), navigate('/plans?tab=promises'))}>
+            <button type="button" className="btn ghost small" onClick={() => (props.onClose(), navigate('/plans?tab=promises'))}>
               All promises
             </button>
           )}
-          <button class="btn primary" type="submit" disabled={busy}>
+          <button className="btn primary" type="submit" disabled={busy}>
             Save
           </button>
         </div>

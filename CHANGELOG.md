@@ -30,7 +30,7 @@ First public release.
   `docs/**/*.md`), session transcripts. Secret redaction and a file denylist run before anything is stored.
 - **Draft extraction** with providers `claude_cli`, `openai` (any OpenAI-compatible API: OpenAI, OpenRouter,
   Ollama, LM Studio, vLLM) and `anthropic`. Extracted items always go to a review inbox with a verbatim quote.
-- **Web UI** embedded in the binary: project graph, search, review inbox, conventions matrix, plans and
+- **Web UI** (React) embedded in the binary: project graph, search, review inbox, conventions matrix, plans and
   promises, timeline, health report.
 - **CLI** for all operations: `remember`, `search`, `context`, `conventions`, `supersede`, `review`,
   `promise`, `plan`, `export md` (Obsidian vault), `backup`/`restore`, `doctor` and more.

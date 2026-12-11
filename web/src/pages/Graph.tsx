@@ -1,5 +1,5 @@
 import type { Core, ElementDefinition } from 'cytoscape';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'react';
 import { KIND_COLORS, api, type Graph, type GraphNode, type Kind, type Meta, type Project } from '../api';
 import { NodePanel } from '../components/NodePanel';
 import { truncate, useCytoscape } from '../components/cy';
@@ -160,45 +160,45 @@ export function GraphPage({ params }: { params: URLSearchParams }) {
 
   const kindOptions = (meta.data?.kinds ?? DEFAULT_KINDS) as string[];
   return (
-    <div class="page full">
-      <div class="page-head">
+    <div className="page full">
+      <div className="page-head">
         <h1>Graph</h1>
-        <span class="sub">
+        <span className="sub">
           {focusParam ? 'ego network of a node' : projectParam ? `ego network of ${projectParam}` : ''} · {stats.nodes} nodes, {stats.edges} edges
-          {res.data?.truncated && <span class="pill-warn"> · truncated to 500 nodes</span>}
+          {res.data?.truncated && <span className="pill-warn"> · truncated to 500 nodes</span>}
         </span>
         {(res.loading || expanding) && <Spinner label={expanding ? 'Expanding…' : 'Loading…'} />}
       </div>
-      <div class="toolbar">
+      <div className="toolbar">
         <ProjectSelect value={focusParam ? '' : projectParam} onChange={(v) => setParams({ project: v, focus: '' })} allLabel={focusParam ? 'Focused node' : 'Pick a project'} />
-        <select class="input" value={String(depth)} onChange={(e) => setParams({ depth: (e.target as HTMLSelectElement).value === '1' ? '' : (e.target as HTMLSelectElement).value })} aria-label="Depth">
+        <select className="input" value={String(depth)} onChange={(e) => setParams({ depth: (e.target as HTMLSelectElement).value === '1' ? '' : (e.target as HTMLSelectElement).value })} aria-label="Depth">
           <option value="1">depth 1</option>
           <option value="2">depth 2</option>
         </select>
-        <label class="check" title="With a project start: also global decisions and conventions reachable by edges">
+        <label className="check" title="With a project start: also global decisions and conventions reachable by edges">
           <input type="checkbox" checked={includeGlobal} onChange={(e) => setParams({ include_global: (e.target as HTMLInputElement).checked })} />
           include global
         </label>
         <Chips label="Status" options={STATUSES} value={statuses} onChange={(v) => setParams({ statuses: v })} />
       </div>
-      <div class="toolbar">
+      <div className="toolbar">
         <Chips label="Kinds" options={kindOptions} value={kinds} colors={KIND_COLORS} onChange={(v) => setParams({ kinds: v })} />
       </div>
-      <div class="toolbar">
+      <div className="toolbar">
         <Chips label="Edges" options={meta.data?.edge_types ?? Object.keys(EDGE_COLORS)} value={edgeTypes} colors={EDGE_COLORS} onChange={(v) => setParams({ edge_types: v })} />
-        <span class="muted small">{edgeTypes.length ? '' : '(all)'} · click a node for details, double-click to expand</span>
+        <span className="muted small">{edgeTypes.length ? '' : '(all)'} · click a node for details, double-click to expand</span>
       </div>
       <ErrorBox error={res.error ?? projects.error} onRetry={res.reload} />
-      <div class={`graph-wrap ${selected ? '' : 'no-panel'}`}>
-        <div ref={ref} class="cy" aria-label="Knowledge graph" />
+      <div className={`graph-wrap ${selected ? '' : 'no-panel'}`}>
+        <div ref={ref} className="cy" aria-label="Knowledge graph" />
         {selected && (
           <NodePanel
             id={selected}
             onClose={() => setSelected(null)}
             actions={
               <>
-                <button class="btn small" onClick={() => expand(selected)} disabled={expanding}>Expand</button>
-                <button class="btn small" onClick={() => setParams({ focus: selected, project: '' })}>Focus here</button>
+                <button className="btn small" onClick={() => expand(selected)} disabled={expanding}>Expand</button>
+                <button className="btn small" onClick={() => setParams({ focus: selected, project: '' })}>Focus here</button>
               </>
             }
           />

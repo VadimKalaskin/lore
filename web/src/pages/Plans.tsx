@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'react';
 import { api, type CommitmentBoard, type PlanBoard, type PlanCard } from '../api';
 import { Empty, ErrorBox, Link, ProjectSelect, Spinner, fmtDate, setParams, toApiError, toast, useApi } from '../lib';
 import { NODES_CHANGED, openQuickAdd } from '../components/QuickAdd';
@@ -23,19 +23,19 @@ export function PlansPage({ params }: { params: URLSearchParams }) {
     return `/plans${q ? `?${q}` : ''}`;
   };
   return (
-    <div class="page">
-      <div class="page-head">
+    <div className="page">
+      <div className="page-head">
         <h1>Plans</h1>
-        <span class="sub">
+        <span className="sub">
           {tab === 'plans' ? 'by plan_status · drag a card to move it' : 'what I promised and what I was promised'}
         </span>
       </div>
-      <div class="tabs" role="tablist">
-        <Link href={tabHref('plans')} class={tab === 'plans' ? 'active' : ''}>Plans</Link>
-        <Link href={tabHref('promises')} class={tab === 'promises' ? 'active' : ''}>
+      <div className="tabs" role="tablist">
+        <Link href={tabHref('plans')} className={tab === 'plans' ? 'active' : ''}>Plans</Link>
+        <Link href={tabHref('promises')} className={tab === 'promises' ? 'active' : ''}>
           Promises
           {overdue.data && overdue.data.overdue > 0 && (
-            <span class="count err" title="overdue">{overdue.data.overdue}</span>
+            <span className="count err" title="overdue">{overdue.data.overdue}</span>
           )}
         </Link>
       </div>
@@ -82,16 +82,16 @@ function Kanban({ params }: { params: URLSearchParams }) {
   const total = res.data?.columns.reduce((n, c) => n + c.plans.length, 0) ?? 0;
   return (
     <>
-      <div class="toolbar">
+      <div className="toolbar">
         <ProjectSelect value={project} onChange={(v) => setParams({ project: v })} />
-        <label class="check">
+        <label className="check">
           <input type="checkbox" checked={inactive} onChange={(e) => setParams({ include_inactive: (e.target as HTMLInputElement).checked })} />
           superseded / archived
         </label>
-        <span class="muted small">{total} plan{total === 1 ? '' : 's'}</span>
+        <span className="muted small">{total} plan{total === 1 ? '' : 's'}</span>
         {res.loading && <Spinner />}
-        <span class="spacer" />
-        <button class="btn primary small" onClick={() => openQuickAdd('plan')}>+ Plan</button>
+        <span className="spacer" />
+        <button className="btn primary small" onClick={() => openQuickAdd('plan')}>+ Plan</button>
       </div>
       <ErrorBox error={res.error} onRetry={res.reload} />
       {res.data && total === 0 && (
@@ -101,11 +101,11 @@ function Kanban({ params }: { params: URLSearchParams }) {
         </Empty>
       )}
       {res.data && (
-        <div class="kanban">
+        <div className="kanban">
           {res.data.columns.map((col) => (
             <div
               key={col.plan_status}
-              class={`col ${dropCol === col.plan_status ? 'drop' : ''}`}
+              className={`col ${dropCol === col.plan_status ? 'drop' : ''}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDropCol(col.plan_status);
@@ -128,28 +128,28 @@ function Kanban({ params }: { params: URLSearchParams }) {
               {col.plans.map((p) => (
                 <div
                   key={p.id}
-                  class="plan-card"
+                  className="plan-card"
                   draggable
                   style={{ opacity: busy === p.id ? 0.5 : 1 }}
                   onDragStart={(e) => e.dataTransfer?.setData('application/json', JSON.stringify({ id: p.id, from: col.plan_status }))}
                 >
-                  <div class="title">
+                  <div className="title">
                     <Link href={`/node/${p.id}`}>{p.title}</Link>
                   </div>
-                  <div class="small muted">
+                  <div className="small muted">
                     {p.project ?? 'global'}
                     {p.component ? ` / ${p.component}` : ''}
                     {p.status !== 'active' ? ` · ${p.status}` : ''}
                   </div>
-                  {p.goal && <div class="small">{p.goal}</div>}
+                  {p.goal && <div className="small">{p.goal}</div>}
                   {p.steps_total > 0 && (
                     <>
-                      <div class="progress" title={`${p.steps_done}/${p.steps_total}`}>
+                      <div className="progress" title={`${p.steps_done}/${p.steps_total}`}>
                         <i style={{ width: `${Math.round(p.progress * 100)}%` }} />
                       </div>
-                      <ul class="steps">
+                      <ul className="steps">
                         {p.steps.map((s, i) => (
-                          <li key={i} class={s.done ? 'done' : ''}>
+                          <li key={i} className={s.done ? 'done' : ''}>
                             <input type="checkbox" checked={s.done} disabled={busy === p.id || p.status !== 'active'} onChange={() => toggleStep(p, i)} aria-label={s.text} />
                             <span>{s.text}</span>
                           </li>
@@ -157,11 +157,11 @@ function Kanban({ params }: { params: URLSearchParams }) {
                       </ul>
                     </>
                   )}
-                  <div class="row small" style={{ marginTop: '6px' }}>
-                    {p.due && <span class={p.overdue ? 'overdue' : 'muted'}>due {fmtDate(p.due)}{p.overdue ? ' · overdue' : ''}</span>}
-                    <span class="spacer" />
+                  <div className="row small" style={{ marginTop: '6px' }}>
+                    {p.due && <span className={p.overdue ? 'overdue' : 'muted'}>due {fmtDate(p.due)}{p.overdue ? ' · overdue' : ''}</span>}
+                    <span className="spacer" />
                     <select
-                      class="input"
+                      className="input"
                       style={{ minHeight: '24px', padding: '0 4px', fontSize: '12px' }}
                       value={col.plan_status}
                       disabled={busy === p.id || p.status !== 'active'}
@@ -174,7 +174,7 @@ function Kanban({ params }: { params: URLSearchParams }) {
                     </select>
                   </div>
                   {p.depends_on.length > 0 && (
-                    <div class="small muted" style={{ marginTop: '4px' }}>
+                    <div className="small muted" style={{ marginTop: '4px' }}>
                       depends on:{' '}
                       {p.depends_on.map((d, i) => (
                         <>

@@ -1,15 +1,15 @@
-import type { ComponentChildren } from 'preact';
+import type { ReactNode } from 'react';
 import { type HealthReport, sectionError } from '../api';
 import { ErrorBox, KindBadge, Link, Spinner, ago, fmtTime, useApi } from '../lib';
 
 const STATUS_ORDER = ['active', 'draft', 'superseded', 'archived', 'rejected'];
 
-function Section(props: { title: string; value: unknown; children: (v: never) => ComponentChildren }) {
+function Section(props: { title: string; value: unknown; children: (v: never) => ReactNode }) {
   const err = sectionError(props.value);
   return (
-    <div class="card pad">
+    <div className="card pad">
       <h2>{props.title}</h2>
-      {err ? <div class="error-box">{err.code}: {err.message}</div> : props.children(props.value as never)}
+      {err ? <div className="error-box">{err.code}: {err.message}</div> : props.children(props.value as never)}
     </div>
   );
 }
@@ -17,26 +17,26 @@ function Section(props: { title: string; value: unknown; children: (v: never) =>
 function state(s: unknown) {
   const v = String(s);
   const cls = v === 'ok' ? 'pill-ok' : v === 'unknown' || v === 'disabled' ? 'pill-warn' : 'pill-err';
-  return <span class={cls}>{v}</span>;
+  return <span className={cls}>{v}</span>;
 }
 
 export function HealthPage(_: { params: URLSearchParams }) {
   const res = useApi<HealthReport>('/health/report');
   const r = res.data;
   return (
-    <div class="page">
-      <div class="page-head">
+    <div className="page">
+      <div className="page-head">
         <h1>Health</h1>
-        {r && <span class="sub">generated {fmtTime(r.generated_at)}</span>}
-        <button class="btn small" onClick={res.reload}>Refresh</button>
+        {r && <span className="sub">generated {fmtTime(r.generated_at)}</span>}
+        <button className="btn small" onClick={res.reload}>Refresh</button>
         {res.loading && <Spinner />}
       </div>
       <ErrorBox error={res.error} onRetry={res.reload} />
       {r && (
-        <div class="grid cols-3">
-          <div class="card pad">
+        <div className="grid cols-3">
+          <div className="card pad">
             <h2>Services</h2>
-            <dl class="kv">
+            <dl className="kv">
               <dt>database</dt><dd>{state(r.services.db)}</dd>
               <dt>ollama</dt><dd>{state(r.services.ollama)}</dd>
               <dt>extractor</dt><dd>{state(r.services.extractor)}</dd>
@@ -47,22 +47,22 @@ export function HealthPage(_: { params: URLSearchParams }) {
 
           <Section title="Embeddings" value={r.embeddings}>
             {(e: { pending: number; done: number; failed: number; oldest_pending_at: string | null }) => (
-              <div class="row" style={{ gap: '20px' }}>
-                <div><div class="stat">{e.done}</div><div class="stat-label">done</div></div>
-                <div><div class={`stat ${e.pending ? 'pill-warn' : ''}`}>{e.pending}</div><div class="stat-label">pending{e.oldest_pending_at ? ` · oldest ${ago(e.oldest_pending_at)}` : ''}</div></div>
-                <div><div class={`stat ${e.failed ? 'pill-err' : ''}`}>{e.failed}</div><div class="stat-label">failed</div></div>
+              <div className="row" style={{ gap: '20px' }}>
+                <div><div className="stat">{e.done}</div><div className="stat-label">done</div></div>
+                <div><div className={`stat ${e.pending ? 'pill-warn' : ''}`}>{e.pending}</div><div className="stat-label">pending{e.oldest_pending_at ? ` · oldest ${ago(e.oldest_pending_at)}` : ''}</div></div>
+                <div><div className={`stat ${e.failed ? 'pill-err' : ''}`}>{e.failed}</div><div className="stat-label">failed</div></div>
               </div>
             )}
           </Section>
 
           <Section title="Promises" value={r.commitments}>
             {(c: { open: number; overdue: number }) => (
-              <div class="row" style={{ gap: '20px' }}>
+              <div className="row" style={{ gap: '20px' }}>
                 <div>
-                  <div class={`stat ${c.overdue ? 'pill-err' : ''}`}>{c.overdue}</div>
-                  <div class="stat-label"><Link href="/plans?tab=promises">overdue</Link></div>
+                  <div className={`stat ${c.overdue ? 'pill-err' : ''}`}>{c.overdue}</div>
+                  <div className="stat-label"><Link href="/plans?tab=promises">overdue</Link></div>
                 </div>
-                <div><div class="stat">{c.open}</div><div class="stat-label">open</div></div>
+                <div><div className="stat">{c.open}</div><div className="stat-label">open</div></div>
               </div>
             )}
           </Section>
@@ -71,12 +71,12 @@ export function HealthPage(_: { params: URLSearchParams }) {
             {(b: { used_today: number; daily_limit: number } | null) =>
               b ? (
                 <>
-                  <div class="stat">{b.used_today} / {b.daily_limit}</div>
-                  <div class="progress"><i style={{ width: `${Math.min(100, (b.used_today / b.daily_limit) * 100)}%`, background: b.used_today >= b.daily_limit ? 'var(--err)' : 'var(--ok)' }} /></div>
-                  <div class="stat-label">LLM extractions today</div>
+                  <div className="stat">{b.used_today} / {b.daily_limit}</div>
+                  <div className="progress"><i style={{ width: `${Math.min(100, (b.used_today / b.daily_limit) * 100)}%`, background: b.used_today >= b.daily_limit ? 'var(--err)' : 'var(--ok)' }} /></div>
+                  <div className="stat-label">LLM extractions today</div>
                 </>
               ) : (
-                <div class="muted">No extractor configured.</div>
+                <div className="muted">No extractor configured.</div>
               )
             }
           </Section>
@@ -84,23 +84,23 @@ export function HealthPage(_: { params: URLSearchParams }) {
           <Section title="Nodes" value={r.counters}>
             {(c: { nodes: Record<string, Record<string, number>>; edges: Record<string, number>; drafts_pending: number }) => (
               <>
-                <table class="data small">
+                <table className="data small">
                   <thead>
                     <tr>
                       <th>kind</th>
-                      {STATUS_ORDER.map((s) => <th key={s} class="num">{s}</th>)}
+                      {STATUS_ORDER.map((s) => <th key={s} className="num">{s}</th>)}
                     </tr>
                   </thead>
                   <tbody>
                     {Object.keys(c.nodes).sort().map((k) => (
                       <tr key={k}>
                         <td><KindBadge kind={k} /></td>
-                        {STATUS_ORDER.map((s) => <td key={s} class="num">{c.nodes[k][s] ?? ''}</td>)}
+                        {STATUS_ORDER.map((s) => <td key={s} className="num">{c.nodes[k][s] ?? ''}</td>)}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p class="small">
+                <p className="small">
                   <Link href="/inbox">{c.drafts_pending} drafts pending review</Link>
                 </p>
               </>
@@ -109,10 +109,10 @@ export function HealthPage(_: { params: URLSearchParams }) {
 
           <Section title="Edges" value={r.counters}>
             {(c: { edges: Record<string, number> }) => (
-              <table class="data small">
+              <table className="data small">
                 <tbody>
                   {Object.entries(c.edges).sort().map(([t, n]) => (
-                    <tr key={t}><td>{t}</td><td class="num">{n}</td></tr>
+                    <tr key={t}><td>{t}</td><td className="num">{n}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -122,28 +122,28 @@ export function HealthPage(_: { params: URLSearchParams }) {
           <Section title="Job queues" value={r.queues}>
             {(qs: { type: string; queued: number; running: number; failed: number; done_24h: number; oldest_queued_at: string | null; last_error: string | null }[]) =>
               qs.length ? (
-                <table class="data small">
+                <table className="data small">
                   <thead>
-                    <tr><th>type</th><th class="num">queued</th><th class="num">running</th><th class="num">failed</th><th class="num">done 24h</th></tr>
+                    <tr><th>type</th><th className="num">queued</th><th className="num">running</th><th className="num">failed</th><th className="num">done 24h</th></tr>
                   </thead>
                   <tbody>
                     {qs.map((q) => (
                       <tr key={q.type} title={q.last_error ?? ''}>
                         <td>
                           {q.type}
-                          {q.oldest_queued_at && <div class="muted">oldest {ago(q.oldest_queued_at)}</div>}
-                          {q.last_error && <div class="pill-err">{q.last_error.slice(0, 120)}</div>}
+                          {q.oldest_queued_at && <div className="muted">oldest {ago(q.oldest_queued_at)}</div>}
+                          {q.last_error && <div className="pill-err">{q.last_error.slice(0, 120)}</div>}
                         </td>
-                        <td class="num">{q.queued}</td>
-                        <td class="num">{q.running}</td>
-                        <td class={`num ${q.failed ? 'pill-err' : ''}`}>{q.failed}</td>
-                        <td class="num">{q.done_24h}</td>
+                        <td className="num">{q.queued}</td>
+                        <td className="num">{q.running}</td>
+                        <td className={`num ${q.failed ? 'pill-err' : ''}`}>{q.failed}</td>
+                        <td className="num">{q.done_24h}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <div class="muted">No jobs yet.</div>
+                <div className="muted">No jobs yet.</div>
               )
             }
           </Section>
@@ -152,12 +152,12 @@ export function HealthPage(_: { params: URLSearchParams }) {
             {(cf: { total: number; items: { category: string; key: string; level: string; project: string | null; nodes: { id: string; title: string }[] }[] }) => (
               <>
                 {cf.total === 0 ? (
-                  <div class="pill-ok">No convention conflicts.</div>
+                  <div className="pill-ok">No convention conflicts.</div>
                 ) : (
-                  <ul class="edge-list small">
+                  <ul className="edge-list small">
                     {cf.items.map((c, i) => (
                       <li key={i}>
-                        <span class="pill-err">{c.category}/{c.key}</span> {c.project ?? 'global'} ({c.level}):{' '}
+                        <span className="pill-err">{c.category}/{c.key}</span> {c.project ?? 'global'} ({c.level}):{' '}
                         {c.nodes.map((n, j) => (
                           <>
                             {j > 0 && ' vs '}
@@ -171,15 +171,15 @@ export function HealthPage(_: { params: URLSearchParams }) {
                 {(() => {
                   const ct = r.contradictions;
                   const err = sectionError(ct);
-                  if (err) return <div class="error-box">{err.message}</div>;
+                  if (err) return <div className="error-box">{err.message}</div>;
                   const v = ct as Exclude<HealthReport['contradictions'], { error: unknown }>;
                   return v.total === 0 ? (
-                    <div class="pill-ok" style={{ marginTop: '6px' }}>No contradictions.</div>
+                    <div className="pill-ok" style={{ marginTop: '6px' }}>No contradictions.</div>
                   ) : (
-                    <ul class="edge-list small">
+                    <ul className="edge-list small">
                       {v.items.map((c) => (
                         <li key={c.edge_id}>
-                          <span class="pill-err">contradicts</span>
+                          <span className="pill-err">contradicts</span>
                           <Link href={`/node/${c.a.id}`}>{c.a.title}</Link> ↔ <Link href={`/node/${c.b.id}`}>{c.b.title}</Link>
                         </li>
                       ))}
@@ -193,12 +193,12 @@ export function HealthPage(_: { params: URLSearchParams }) {
           <Section title="Stale decisions" value={r.stale_decisions}>
             {(s: { total: number; stale_days: number; items: { id: string; title: string; project: string | null; age_days: number }[] }) =>
               s.total === 0 ? (
-                <div class="pill-ok">No active decision is older than {s.stale_days} days.</div>
+                <div className="pill-ok">No active decision is older than {s.stale_days} days.</div>
               ) : (
-                <ul class="edge-list small">
+                <ul className="edge-list small">
                   {s.items.map((d) => (
                     <li key={d.id}>
-                      <Link href={`/node/${d.id}`}>{d.title}</Link> <span class="muted">{d.project ?? 'global'} · {d.age_days} d</span>
+                      <Link href={`/node/${d.id}`}>{d.title}</Link> <span className="muted">{d.project ?? 'global'} · {d.age_days} d</span>
                     </li>
                   ))}
                 </ul>
@@ -209,7 +209,7 @@ export function HealthPage(_: { params: URLSearchParams }) {
           <div style={{ gridColumn: '1 / -1' }}>
             <Section title="Sync per repository" value={r.sync}>
               {(rows: { project: string; path: string; git: { cursor?: string; updated_at: string } | null; docs: { updated_at: string } | null; stale: boolean }[]) => (
-                <table class="data small">
+                <table className="data small">
                   <thead>
                     <tr><th>project</th><th>path</th><th>git sync</th><th>cursor</th><th>docs changed</th><th /></tr>
                   </thead>
@@ -217,11 +217,11 @@ export function HealthPage(_: { params: URLSearchParams }) {
                     {rows.map((s) => (
                       <tr key={s.path}>
                         <td><Link href={`/graph?project=${s.project}`}>{s.project}</Link></td>
-                        <td class="mono">{s.path}</td>
-                        <td title={s.git?.updated_at}>{s.git ? ago(s.git.updated_at) : <span class="muted">never</span>}</td>
-                        <td class="mono">{s.git?.cursor ?? ''}</td>
-                        <td title={s.docs?.updated_at}>{s.docs ? ago(s.docs.updated_at) : <span class="muted">—</span>}</td>
-                        <td>{s.stale ? <span class="pill-err">stale</span> : <span class="pill-ok">ok</span>}</td>
+                        <td className="mono">{s.path}</td>
+                        <td title={s.git?.updated_at}>{s.git ? ago(s.git.updated_at) : <span className="muted">never</span>}</td>
+                        <td className="mono">{s.git?.cursor ?? ''}</td>
+                        <td title={s.docs?.updated_at}>{s.docs ? ago(s.docs.updated_at) : <span className="muted">—</span>}</td>
+                        <td>{s.stale ? <span className="pill-err">stale</span> : <span className="pill-ok">ok</span>}</td>
                       </tr>
                     ))}
                   </tbody>

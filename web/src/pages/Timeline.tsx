@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { KIND_COLORS, type Lane, type Timeline, type TimelineItem } from '../api';
 import { Chips, Empty, ErrorBox, Spinner, listParam, navigate, setParams, useApi } from '../lib';
 
@@ -130,6 +130,17 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
       changeRange({ from: view.from + shift, to: view.to + shift });
     } else zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, Math.min(view.to, Math.max(view.from, center)));
   };
+  // React registers wheel listeners as passive, so preventDefault would not
+  // stop the page from scrolling: attach a native non-passive listener.
+  const wheelRef = useRef(onWheel);
+  wheelRef.current = onWheel;
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const on = (e: WheelEvent) => wheelRef.current(e);
+    el.addEventListener('wheel', on, { passive: false });
+    return () => el.removeEventListener('wheel', on);
+  }, []);
 
   const onDown = (e: MouseEvent) => {
     if ((e.target as Element).closest('.item')) return;
@@ -152,7 +163,7 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
     const t = Date.parse(it.at);
     const cx = x(t);
     const common = {
-      class: 'item',
+      className: 'item',
       onMouseMove: (e: MouseEvent) => show(e, it, lane),
       onMouseLeave: () => setTip(null),
       onClick: () => navigate(`/node/${it.id}`),
@@ -184,46 +195,45 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
 
   const span = view.to - view.from;
   return (
-    <div class="page full">
-      <div class="page-head">
+    <div className="page full">
+      <div className="page-head">
         <h1>Timeline</h1>
-        <span class="sub">
+        <span className="sub">
           {new Date(view.from).toLocaleDateString()} – {new Date(view.to).toLocaleDateString()} · drag to pan, wheel to zoom, click an item to open it
         </span>
         {res.loading && <Spinner />}
       </div>
-      <div class="toolbar">
+      <div className="toolbar">
         {PRESETS.map(([label, days]) => (
-          <button key={label} class={`btn small ${Math.abs(span - days * DAY) < DAY ? 'primary' : ''}`} onClick={() => changeRange({ from: Date.now() - days * DAY, to: Date.now() }, 0)}>
+          <button key={label} className={`btn small ${Math.abs(span - days * DAY) < DAY ? 'primary' : ''}`} onClick={() => changeRange({ from: Date.now() - days * DAY, to: Date.now() }, 0)}>
             {label}
           </button>
         ))}
-        <button class="btn small" onClick={() => zoom(1 / 1.5)} title="Zoom in">＋</button>
-        <button class="btn small" onClick={() => zoom(1.5)} title="Zoom out">－</button>
-        <button class="btn small" onClick={() => changeRange({ from: view.from - span / 2, to: view.to - span / 2 }, 0)} title="Earlier">◀</button>
-        <button class="btn small" onClick={() => changeRange({ from: view.from + span / 2, to: view.to + span / 2 }, 0)} title="Later">▶</button>
+        <button className="btn small" onClick={() => zoom(1 / 1.5)} title="Zoom in">＋</button>
+        <button className="btn small" onClick={() => zoom(1.5)} title="Zoom out">－</button>
+        <button className="btn small" onClick={() => changeRange({ from: view.from - span / 2, to: view.to - span / 2 }, 0)} title="Earlier">◀</button>
+        <button className="btn small" onClick={() => changeRange({ from: view.from + span / 2, to: view.to + span / 2 }, 0)} title="Later">▶</button>
         <Chips label="Kinds" options={KINDS} value={kinds} colors={KIND_COLORS} onChange={(v) => setParams({ kinds: v.length === KINDS.length ? [] : v })} />
-        <label class="check">
+        <label className="check">
           <input type="checkbox" checked={merges} onChange={(e) => setParams({ include_merges: (e.target as HTMLInputElement).checked })} /> merge commits
         </label>
-        <label class="check">
+        <label className="check">
           <input type="checkbox" checked={inactive} onChange={(e) => setParams({ include_inactive: (e.target as HTMLInputElement).checked })} /> superseded / archived
         </label>
       </div>
-      <div class="legend" style={{ marginBottom: '8px' }}>
+      <div className="legend" style={{ marginBottom: '8px' }}>
         <span><i style={{ '--c': KIND_COLORS.decision, borderRadius: 0, transform: 'rotate(45deg)' } as never} /> decision</span>
         <span><i style={{ '--c': '#fb923c' } as never} /> change</span>
         <span><i style={{ '--c': '#dc2626' } as never} /> breaking change</span>
         <span><i style={{ '--c': KIND_COLORS.plan, borderRadius: '2px', width: '18px' } as never} /> plan (to due date)</span>
         <span><i style={{ '--c': KIND_COLORS.commit, borderRadius: 0, width: '3px' } as never} /> commit</span>
         <span><i style={{ '--c': KIND_COLORS.commit, opacity: 0.4, borderRadius: 0 } as never} /> commits per {res.data?.bucket ?? 'bucket'}</span>
-        {res.data?.truncated && <span class="pill-warn">truncated: zoom in to see every item</span>}
+        {res.data?.truncated && <span className="pill-warn">truncated: zoom in to see every item</span>}
       </div>
       <ErrorBox error={res.error} onRetry={res.reload} />
       <div
         ref={wrap}
-        class="timeline-wrap"
-        onWheel={onWheel}
+        className="timeline-wrap"
         onMouseDown={onDown}
         onMouseMove={onMove}
         onMouseUp={onUp}
@@ -236,14 +246,14 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
           <svg width={width} height={height} role="img" aria-label="Timeline">
             {tickList.map((tk) => (
               <g key={tk.t}>
-                <line class="gridline" x1={x(tk.t)} x2={x(tk.t)} y1={AXIS_H - 4} y2={height} />
-                <text class="axis" x={x(tk.t) + 3} y={16}>{tk.label}</text>
+                <line className="gridline" x1={x(tk.t)} x2={x(tk.t)} y1={AXIS_H - 4} y2={height} />
+                <text className="axis" x={x(tk.t) + 3} y={16}>{tk.label}</text>
               </g>
             ))}
             {Date.now() > view.from && Date.now() < view.to && (
               <g>
-                <line x1={x(Date.now())} x2={x(Date.now())} y1={AXIS_H - 6} y2={height} stroke="var(--accent)" stroke-dasharray="3 3" />
-                <text class="axis" x={x(Date.now()) + 3} y={height - 4} fill="var(--accent)">now</text>
+                <line x1={x(Date.now())} x2={x(Date.now())} y1={AXIS_H - 6} y2={height} stroke="var(--accent)" strokeDasharray="3 3" />
+                <text className="axis" x={x(Date.now()) + 3} y={height - 4} fill="var(--accent)">now</text>
               </g>
             )}
             {lanes.map((l, i) => {
@@ -251,8 +261,8 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
               const max = Math.max(1, ...(l.commit_buckets ?? []).map((b) => b.count));
               return (
                 <g key={l.project_id ?? 'global'}>
-                  {i % 2 === 0 && <rect class="lane-bg" x={0} y={y} width={width} height={LANE_H} opacity={0.6} />}
-                  <text class="lane-label" x={8} y={y + 22}>
+                  {i % 2 === 0 && <rect className="lane-bg" x={0} y={y} width={width} height={LANE_H} opacity={0.6} />}
+                  <text className="lane-label" x={8} y={y + 22}>
                     {laneName(l).length > 24 ? laneName(l).slice(0, 23) + '…' : laneName(l)}
                   </text>
                   {(l.commit_buckets ?? []).map((b) => {
@@ -277,9 +287,9 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
         )}
       </div>
       {tip && (
-        <div class="tl-tip" style={{ left: `${tip.x}px`, top: `${tip.y}px` }}>
+        <div className="tl-tip" style={{ left: `${tip.x}px`, top: `${tip.y}px` }}>
           <strong>{tip.item.title}</strong>
-          <div class="muted">
+          <div className="muted">
             {tip.item.kind} · {tip.lane}
             {tip.item.component ? ` / ${tip.item.component}` : ''} · {new Date(tip.item.at).toLocaleString()}
           </div>
@@ -297,7 +307,7 @@ export function TimelinePage({ params }: { params: URLSearchParams }) {
             </div>
           )}
           {tip.item.kind === 'commit' && (
-            <div class="mono">
+            <div className="mono">
               {tip.item.hash} {tip.item.ticket_keys?.join(' ')}
             </div>
           )}
