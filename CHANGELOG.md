@@ -7,6 +7,16 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- `lore install launchd`, `install systemd` and `install claude` now point at Homebrew's stable
+  `<prefix>/bin/lore` link instead of the versioned `Caskroom/lore/<version>/lore` path, so the daemon and
+  the Claude Code hooks keep working after `brew upgrade`. If you installed 0.1.0 with Homebrew, re-run those
+  commands after upgrading.
+- The cask's post-install hint lists the real install subcommands.
+
 ## [0.1.0]
 
 First public release.
@@ -41,5 +51,6 @@ First public release.
   golden set (37 RU/EN queries; hybrid recall@5 0.97, full-text only 0.92).
 - Releases for macOS and Linux (amd64/arm64), a Homebrew cask and a multi-arch GHCR image.
 
-[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/VadimKalaskin/lore/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/VadimKalaskin/lore/releases/tag/v0.1.0
