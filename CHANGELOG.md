@@ -7,6 +7,8 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Added
 
 - Provider shorthands for the extractor and the reviewer: `nvidia` (free Nemotron 3 Ultra by default),
@@ -109,7 +111,8 @@ First public release.
   golden set (37 RU/EN queries; hybrid recall@5 0.97, full-text only 0.92).
 - Releases for macOS and Linux (amd64/arm64), a Homebrew cask and a multi-arch GHCR image.
 
-[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/VadimKalaskin/lore/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/VadimKalaskin/lore/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/VadimKalaskin/lore/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/VadimKalaskin/lore/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/VadimKalaskin/lore/compare/v0.1.0...v0.1.1
