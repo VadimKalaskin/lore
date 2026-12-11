@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/VadimKalaskin/lore/internal/domain"
+	"github.com/VadimKalaskin/lore/internal/llm"
 )
 
 // Source types of an Input.
@@ -98,8 +99,7 @@ func Schema() string {
 // the schema, for API providers that cannot enforce the schema themselves.
 // The source text goes into the user message (see sourceBlock).
 func SystemPrompt(in Input) string {
-	return Prompt(in) + "\n\nRespond with a single JSON object only: no prose, no markdown code fences. " +
-		"It must validate against this JSON Schema:\n" + Schema()
+	return llm.SystemPrompt(llm.Request{Instructions: Prompt(in), Schema: Schema()})
 }
 
 func between(s, start, end string) string {

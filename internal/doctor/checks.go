@@ -15,8 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VadimKalaskin/lore/internal/config"
-	"github.com/VadimKalaskin/lore/internal/extract"
 	"github.com/VadimKalaskin/lore/internal/install"
+	"github.com/VadimKalaskin/lore/internal/llm"
 	"github.com/VadimKalaskin/lore/internal/service"
 	"github.com/VadimKalaskin/lore/internal/store"
 )
@@ -130,20 +130,32 @@ func ClaudeCLICheck() Check {
 // anthropic. It never prints the key and makes no API calls. Extraction is
 // optional (the rest of lore works without it), so problems are WARN.
 func ExtractorCheck(cfg config.ExtractorConfig) Check {
+	return LLMCheck(cfg.LLM(), "extraction")
+}
+
+// LLMCheck verifies one model provider: the claude binary for claude_cli;
+// model, base URL and the API key env var for openai and anthropic. It
+// never prints the key and makes no API calls. what names the feature in
+// the noop message.
+func LLMCheck(cfg config.LLMConfig, what string) Check {
+	name := cfg.Section
+	if name == "" {
+		name = "llm"
+	}
 	switch cfg.Type {
 	case "", config.ExtractorClaudeCLI:
 		return ClaudeCLICheck()
 	case config.ExtractorNoop:
-		return Check{Name: "extractor", Run: func(context.Context) (Status, string) {
-			return OK, "noop: extraction disabled"
+		return Check{Name: name, Run: func(context.Context) (Status, string) {
+			return OK, "noop: " + what + " disabled"
 		}}
 	}
-	return Check{Name: "extractor", Run: func(context.Context) (Status, string) {
-		if _, err := extract.New(cfg); err != nil {
+	return Check{Name: name, Run: func(context.Context) (Status, string) {
+		if _, err := llm.New(cfg); err != nil {
 			return Warn, err.Error()
 		}
 		if !cfg.IsAPI() {
-			return Warn, fmt.Sprintf("unsupported extractor type %q", cfg.Type)
+			return Warn, fmt.Sprintf("unsupported %s type %q", name, cfg.Type)
 		}
 		base, env := cfg.ResolvedBaseURL(), cfg.ResolvedAPIKeyEnv()
 		msg := fmt.Sprintf("%s, model %s at %s", cfg.Type, cfg.Model, base)
@@ -153,7 +165,7 @@ func ExtractorCheck(cfg config.ExtractorConfig) Check {
 		if cfg.Type == config.ExtractorOpenAI && config.IsLoopbackURL(base) {
 			return OK, msg + ", no key (local server)"
 		}
-		return Warn, fmt.Sprintf("%s: $%s is not set (export it in the environment of `lore serve`, or set extractor.api_key_env)", msg, env)
+		return Warn, fmt.Sprintf("%s: $%s is not set (export it in the environment of `lore serve`, or set %s.api_key_env)", msg, env, name)
 	}}
 }
 

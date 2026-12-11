@@ -106,17 +106,44 @@ type ExtractorConfig struct {
 	APIKeyEnv string `yaml:"api_key_env"`
 }
 
+// LLM returns the provider part of the extractor config.
+func (e ExtractorConfig) LLM() LLMConfig {
+	return LLMConfig{Section: "extractor", Type: e.Type, Model: e.Model, Timeout: e.Timeout, BaseURL: e.BaseURL, APIKeyEnv: e.APIKeyEnv}
+}
+
 // IsAPI reports whether the extractor calls an HTTP API (openai, anthropic).
-func (e ExtractorConfig) IsAPI() bool {
-	return e.Type == ExtractorOpenAI || e.Type == ExtractorAnthropic
+func (e ExtractorConfig) IsAPI() bool { return e.LLM().IsAPI() }
+
+// ResolvedBaseURL returns BaseURL or the provider default ("" for non-API types).
+func (e ExtractorConfig) ResolvedBaseURL() string { return e.LLM().ResolvedBaseURL() }
+
+// ResolvedAPIKeyEnv returns APIKeyEnv or the provider default ("" for non-API types).
+func (e ExtractorConfig) ResolvedAPIKeyEnv() string { return e.LLM().ResolvedAPIKeyEnv() }
+
+// LLMConfig is the model provider shared by the extractor and the reviewer:
+// claude_cli, openai, anthropic or noop (see internal/llm).
+type LLMConfig struct {
+	// Section names the config section ("extractor", "reviewer") in
+	// error messages.
+	Section   string
+	Type      string
+	Model     string
+	Timeout   time.Duration
+	BaseURL   string
+	APIKeyEnv string
+}
+
+// IsAPI reports whether the provider is an HTTP API (openai, anthropic).
+func (l LLMConfig) IsAPI() bool {
+	return l.Type == ExtractorOpenAI || l.Type == ExtractorAnthropic
 }
 
 // ResolvedBaseURL returns BaseURL or the provider default ("" for non-API types).
-func (e ExtractorConfig) ResolvedBaseURL() string {
-	if e.BaseURL != "" {
-		return e.BaseURL
+func (l LLMConfig) ResolvedBaseURL() string {
+	if l.BaseURL != "" {
+		return l.BaseURL
 	}
-	switch e.Type {
+	switch l.Type {
 	case ExtractorOpenAI:
 		return DefaultOpenAIBaseURL
 	case ExtractorAnthropic:
@@ -126,11 +153,11 @@ func (e ExtractorConfig) ResolvedBaseURL() string {
 }
 
 // ResolvedAPIKeyEnv returns APIKeyEnv or the provider default ("" for non-API types).
-func (e ExtractorConfig) ResolvedAPIKeyEnv() string {
-	if e.APIKeyEnv != "" {
-		return e.APIKeyEnv
+func (l LLMConfig) ResolvedAPIKeyEnv() string {
+	if l.APIKeyEnv != "" {
+		return l.APIKeyEnv
 	}
-	switch e.Type {
+	switch l.Type {
 	case ExtractorOpenAI:
 		return DefaultOpenAIKeyEnv
 	case ExtractorAnthropic:
@@ -236,7 +263,7 @@ func Load(path string) (Config, error) {
 		cfg.Loaded = true
 		// The default model ("sonnet") is a Claude Code alias: an API
 		// provider must name its model explicitly instead of inheriting it.
-		if cfg.Extractor.IsAPI() && !extractorModelSet(raw) {
+		if cfg.Extractor.IsAPI() && !modelSet(raw, "extractor") {
 			cfg.Extractor.Model = ""
 		}
 	}
@@ -304,14 +331,18 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// extractorModelSet reports whether the config file sets extractor.model.
-func extractorModelSet(raw []byte) bool {
-	var f struct {
-		Extractor struct {
-			Model *string `yaml:"model"`
-		} `yaml:"extractor"`
+// modelSet reports whether the config file sets <section>.model.
+func modelSet(raw []byte, section string) bool {
+	var f map[string]any
+	if yaml.Unmarshal(raw, &f) != nil {
+		return false
 	}
-	return yaml.Unmarshal(raw, &f) == nil && f.Extractor.Model != nil
+	sec, ok := f[section].(map[string]any)
+	if !ok {
+		return false
+	}
+	_, ok = sec["model"]
+	return ok
 }
 
 func (c *Config) expand() error {
