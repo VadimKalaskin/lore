@@ -212,7 +212,7 @@ func TestToolsContract(t *testing.T) {
 	for i, tl := range res.Tools {
 		names[i] = tl.Name
 	}
-	want := "lore_commitments lore_context lore_conventions lore_get lore_neighbors lore_propose lore_remember lore_search lore_supersede lore_update"
+	want := "lore_checkpoint lore_commitments lore_context lore_conventions lore_get lore_lessons lore_neighbors lore_propose lore_remember lore_resolve lore_resume lore_search lore_supersede lore_update"
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("tools = %s", got)
 	}

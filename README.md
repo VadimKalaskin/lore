@@ -46,7 +46,10 @@ the agent uses MCP tools:
 |---|---|
 | `lore_context` | Compact bundle for a project and task: must-conventions and top decisions in full, the rest as one-liners, within a token budget |
 | `lore_conventions` | Conventions in effect for a project, component or file path |
-| `lore_search` | Hybrid search across all projects, boosting the current one |
+| `lore_resolve` | Look up a project by slug, absolute path or Git remote |
+| `lore_checkpoint` / `lore_resume` | Save versioned progress and resume open work |
+| `lore_lessons` | Find local solutions and reviewed shared lessons, or propose a draft |
+| `lore_search` | Hybrid search with optional project and global scope, or exact task lookup |
 | `lore_get` / `lore_neighbors` | A full node with edges and history / the subgraph around it |
 | `lore_remember` / `lore_propose` | Store knowledge as active / as a draft for review |
 | `lore_update` / `lore_supersede` | Patch a node / replace it with a reason |
@@ -54,6 +57,8 @@ the agent uses MCP tools:
 
 Works with Claude Code out of the box (`lore install claude`). Cursor, Codex and any other MCP client can use
 the same endpoint `http://127.0.0.1:7777/mcp` (see [docs/clients.md](docs/clients.md)).
+
+See [agent handoffs](docs/handoffs.md) for a worked example, scope rules and recovery.
 
 ## Where knowledge comes from
 
