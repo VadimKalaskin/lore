@@ -38,7 +38,7 @@ func FormatVector(v []float32) string {
 }
 
 // PendingEmbeddings returns up to limit nodes with embedding_status=pending,
-// oldest first.
+// active nodes first and oldest first within each group.
 func (s *Store) PendingEmbeddings(ctx context.Context, limit int) ([]EmbedItem, error) {
 	rows, err := s.q.PendingEmbeddings(ctx, int32(limit))
 	if err != nil {

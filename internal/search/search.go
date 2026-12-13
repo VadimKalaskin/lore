@@ -225,6 +225,12 @@ func (s *Searcher) Search(ctx context.Context, q Query) (Result, error) {
 	now := s.now()
 	for _, c := range cands {
 		score := c.rrf * s.boost(c, q.ProjectID, affecting, now)
+		if c.kind == domain.KindConvention || c.kind == domain.KindDecision {
+			score *= 1.22
+		}
+		if term := strings.ToLower(strings.TrimSpace(q.Text)); term != "" && strings.Contains(strings.ToLower(c.title), term) {
+			score *= 1.45
+		}
 		h := Hit{
 			ID: c.id, Kind: c.kind, Title: c.title, Snippet: c.snippetText(),
 			Status: c.status, Score: math.Round(score*1e6) / 1e6,

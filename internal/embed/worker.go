@@ -158,6 +158,8 @@ func (w *Worker) step(ctx context.Context) (Stats, error) {
 	for i, it := range items {
 		texts[i] = Text(it.Title, it.Body, it.Attrs)
 	}
+	// Let the bridge prioritize live queries over background indexing.
+	ctx = context.WithValue(ctx, backgroundKey{}, true)
 	vecs, err := w.embed(ctx, texts)
 	if errors.Is(err, ErrUnavailable) || ctx.Err() != nil {
 		return st, err
@@ -240,3 +242,6 @@ func (w *Worker) save(ctx context.Context, it store.EmbedItem, vec []float32, st
 	}
 	return nil
 }
+
+// SetBatchSize limits the background request size. Call before Run or Drain.
+func (w *Worker) SetBatchSize(size int) { w.batch = max(1, min(DefaultBatch, size)) }

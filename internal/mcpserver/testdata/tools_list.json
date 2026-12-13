@@ -3,6 +3,118 @@
     "annotations": {
       "idempotentHint": false,
       "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Save handoff"
+    },
+    "description": "Save scoped progress or outcome. Use open before changes, blocked or issue for unresolved work, done after verification. Reuse id and version. Returns concurrent file conflicts; coordinate before editing. Never store secrets or raw conversations.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "description": "Stable short identifier for this agent session",
+          "type": "string"
+        },
+        "checks": {
+          "description": "Tests and actual results or limitations",
+          "type": "string"
+        },
+        "commits": {
+          "description": "Git commit hashes",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "files": {
+          "description": "Project-relative file paths currently touched",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "goal": {
+          "description": "Short work title",
+          "type": "string"
+        },
+        "id": {
+          "description": "To continue an existing checkpoint, provide its ID and version",
+          "type": "string"
+        },
+        "lesson": {
+          "description": "Cause, unsuccessful attempts and solution, no secrets",
+          "type": "string"
+        },
+        "next": {
+          "description": "Next action or unresolved question",
+          "type": "string"
+        },
+        "progress": {
+          "description": "Verified findings, actions and outcome",
+          "type": "string"
+        },
+        "project": {
+          "description": "Exact project slug returned by lore_resolve",
+          "type": "string"
+        },
+        "state": {
+          "description": "open, blocked, issue or done",
+          "type": "string"
+        },
+        "task": {
+          "description": "External task ID if applicable",
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "agent",
+        "state",
+        "goal",
+        "progress"
+      ],
+      "type": "object"
+    },
+    "name": "lore_checkpoint",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conflicts": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "conflicts"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true,
       "title": "Commitments"
     },
@@ -651,6 +763,92 @@
     "annotations": {
       "idempotentHint": false,
       "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Project experience"
+    },
+    "description": "Find solutions and known issues scoped to one project plus human-approved anonymized global knowledge. Optionally propose a sanitized reusable lesson for review.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "description": "Project slug or registered path",
+          "type": "string"
+        },
+        "proposal": {
+          "description": "Only when asked to share a lesson, supply a generic description free of personal and site information. Creates a draft for human review.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Technical symptom or title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "lore_lessons",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "matches": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "project": {
+                "type": "string"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updated": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "title",
+              "version",
+              "body",
+              "updated",
+              "stale"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "matches"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true,
       "title": "Graph neighbours"
     },
@@ -1051,6 +1249,133 @@
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
+      "title": "Resolve project"
+    },
+    "description": "Find registered projects by slug, path or Git remote. Confirm ambiguous matches before writing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "description": "Project slug, absolute path or Git remote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference"
+      ],
+      "type": "object"
+    },
+    "name": "lore_resolve",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "projects": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "warning": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "projects"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Resume work"
+    },
+    "description": "Read active handoffs and known problems for one project. Includes checkpoint versions and truncated previews. Fetch the full node before updating.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_completed": {
+          "type": "boolean"
+        },
+        "project": {
+          "description": "Project slug or registered path",
+          "type": "string"
+        },
+        "task": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "name": "lore_resume",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "project": {
+                "type": "string"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updated": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "title",
+              "version",
+              "body",
+              "updated",
+              "stale"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
       "title": "Search knowledge"
     },
     "description": "Search knowledge across all projects (Russian and English). project boosts that project's nodes. Only active nodes unless include_inactive. degraded=true means full-text only (no vector search).",
@@ -1078,6 +1403,10 @@
         "project": {
           "description": "project slug or cwd; boosts that project's nodes",
           "type": "string"
+        },
+        "project_only": {
+          "description": "Restrict results to the project and global knowledge",
+          "type": "boolean"
         },
         "query": {
           "description": "free text, Russian or English",

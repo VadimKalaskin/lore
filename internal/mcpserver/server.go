@@ -26,6 +26,7 @@ func New(svc *service.Service, version string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "lore", Title: "Lore", Version: version},
 		&mcp.ServerOptions{Instructions: instructions})
 	h := &handlers{svc: svc}
+	h.addWorkTools(s)
 
 	addTool(s, &mcp.Tool{
 		Name:        "lore_context",
@@ -116,6 +117,7 @@ type ConventionsIn struct {
 
 // SearchIn is the lore_search input.
 type SearchIn struct {
+	ProjectOnly     bool     `json:"project_only,omitempty" jsonschema:"Restrict results to the project and global knowledge"`
 	Query           string   `json:"query" jsonschema:"free text, Russian or English"`
 	Project         string   `json:"project,omitempty" jsonschema:"project slug or cwd; boosts that project's nodes"`
 	Kinds           []string `json:"kinds,omitempty" jsonschema:"filter by node kinds"`
@@ -255,7 +257,7 @@ func (h *handlers) search(ctx context.Context, _ *mcp.CallToolRequest, in Search
 	if strings.TrimSpace(in.Query) == "" {
 		return nil, search.Result{}, fmt.Errorf("query is required")
 	}
-	res, err := h.svc.Search(ctx, service.SearchInput{
+	res, err := h.svc.SearchForAgent(ctx, service.SearchInput{ProjectOnly: in.ProjectOnly,
 		Query: in.Query, Project: in.Project, Kinds: in.Kinds, IncludeInactive: in.IncludeInactive, Limit: in.Limit,
 	})
 	return nil, res, err
