@@ -150,3 +150,38 @@ func TestSummaryDerivedAndFollowsBody(t *testing.T) {
 		t.Fatalf("after backfill %q v%d", got.Summary, got.Version)
 	}
 }
+
+func TestPendingEmbeddingsPreferActiveNodes(t *testing.T) {
+	st := newStore(t)
+	ctx := context.Background()
+	create := func(title string, status domain.Status) domain.Node {
+		return mustCreate(t, st, store.NewNode{Kind: domain.KindNote, Title: title, Status: status})
+	}
+	old := create("Previous version", domain.StatusSuperseded)
+	first := create("First active note", domain.StatusActive)
+	archived := create("Archived note", domain.StatusArchived)
+	second := create("Second active note", domain.StatusActive)
+
+	check := func(want ...domain.Node) {
+		t.Helper()
+		got, err := st.PendingEmbeddings(ctx, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != len(want) {
+			t.Fatalf("got %d pending nodes, want %d", len(got), len(want))
+		}
+		for i, n := range want {
+			if got[i].ID != n.ID {
+				t.Fatalf("item %d: got %q, want %q", i, got[i].Title, n.Title)
+			}
+		}
+	}
+	check(first, second)
+	for _, n := range []domain.Node{first, second} {
+		if ok, err := st.SetEmbedding(ctx, n.ID, n.Version, unit(0)); err != nil || !ok {
+			t.Fatalf("set embedding: %v, %v", ok, err)
+		}
+	}
+	check(old, archived)
+}
