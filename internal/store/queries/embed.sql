@@ -6,7 +6,7 @@
 SELECT id, version, kind, title, body, attrs
 FROM nodes
 WHERE embedding_status = 'pending'
-ORDER BY created_at, id
+ORDER BY (status = 'active') DESC, created_at, id
 LIMIT @lim;
 
 -- name: SetEmbedding :execrows
