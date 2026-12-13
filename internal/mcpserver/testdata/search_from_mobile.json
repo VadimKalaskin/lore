@@ -7,7 +7,7 @@
         "id": "<id-5>",
         "kind": "decision",
         "project": "be",
-        "score": 0.021311,
+        "score": 0.026,
         "snippet": "assistant in the mobile app depends on exact WebSocket action names and JSON shapes",
         "status": "active",
         "title": "WS-экшены assistant-gateway — контракт мобильного ассистента"

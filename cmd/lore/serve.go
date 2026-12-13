@@ -18,11 +18,15 @@ import (
 
 func newServeCmd(a *app) *cobra.Command {
 	var noWorkers bool
+	var batch int
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Run the daemon: MCP (Streamable HTTP) + REST on the configured loopback address, plus the job queue worker",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if batch < 1 || batch > embed.DefaultBatch {
+				return fmt.Errorf("--embed-batch must be between 1 and %d", embed.DefaultBatch)
+			}
 			cfg, err := a.loadConfig()
 			if err != nil {
 				return err
@@ -54,7 +58,10 @@ func newServeCmd(a *app) *cobra.Command {
 			case !noWorkers:
 				// Embeds new and changed nodes and backfills old ones;
 				// pauses (never fails writes) while Ollama is down.
-				go embed.NewWorker(st, emb, log.With("component", "embed")).Run(ctx)
+				// A background failure must not put interactive queries on cooldown.
+				worker := embed.NewWorker(st, newEmbedder(cfg), log.With("component", "embed"))
+				worker.SetBatchSize(batch)
+				go worker.Run(ctx)
 			}
 			svc := service.New(st, service.WithEmbedder(emb),
 				service.WithExtractor(cfg.Extractor.Type, cfg.Extractor.DailyLimit),
@@ -77,6 +84,7 @@ func newServeCmd(a *app) *cobra.Command {
 			return api.New(svc, log, version).Serve(ctx, cfg.Listen)
 		},
 	}
+	cmd.Flags().IntVar(&batch, "embed-batch", embed.DefaultBatch, "Maximum documents per background embedding request")
 	cmd.Flags().BoolVar(&noWorkers, "no-workers", false,
 		"serve MCP, REST and UI only, without the embed and job-queue workers (e.g. a second instance next to the launchd daemon)")
 	return cmd

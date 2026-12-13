@@ -172,6 +172,21 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 		}
 	}
 
+	work := &section{title: "Recent work"}
+	if sc.Project != nil {
+		recent, err := s.Resume(ctx, sc.Slug(), 0, true)
+		if err != nil {
+			return ContextResult{}, err
+		}
+		for _, v := range recent.Items[:min(5, len(recent.Items))] {
+			line := fmt.Sprintf("- %s · v%d · %s · id %s", v.Title, v.Version, v.Updated, v.ID)
+			if v.Stale {
+				line += " · stale"
+			}
+			body := []rune(strings.Join(strings.Fields(v.Body), " "))
+			work.add(line, line+" · "+string(body[:min(len(body), 380)]), full(true))
+		}
+	}
 	var ids []uuid.UUID // non-convention nodes in the bundle
 	decisions := &section{title: "Decisions"}
 	if mode == modeFull {
@@ -257,7 +272,7 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 	render := func() string {
 		var b strings.Builder
 		b.WriteString(header)
-		for _, sec := range []*section{must, should, decisions, plans, changes, commitments, warnings} {
+		for _, sec := range []*section{must, work, should, decisions, plans, changes, commitments, warnings} {
 			writeSection(&b, sec)
 		}
 		return strings.TrimRight(b.String(), "\n") + "\n"
@@ -267,7 +282,7 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 	// Over budget, first demote L1 → L0 (ADR-0003), lowest priority first:
 	// changes, plans, decisions, should, must; within a section from the end.
 	// An explicit l1 request keeps key fields and only drops items.
-	demote := []*section{changes, plans, decisions, should, must}
+	demote := []*section{changes, plans, decisions, should, work, must}
 	if detail == DetailL1 {
 		demote = nil
 	}
@@ -282,7 +297,7 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 	}
 	// Then drop items: changes, plans, decisions, commitment
 	// reminders (ADR-0006), should-rules. Must-conventions are never dropped.
-	trimOrder := []*section{changes, plans, decisions, commitments, should}
+	trimOrder := []*section{changes, plans, decisions, commitments, should, work}
 	for over() {
 		trimmed := false
 		for _, sec := range trimOrder {
@@ -301,14 +316,14 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 		}
 		md = render()
 	}
-	if mode == modeSessionStart && len(must.items) == 0 && len(plans.items) == 0 &&
+	if mode == modeSessionStart && len(work.items) == 0 && len(must.items) == 0 && len(plans.items) == 0 &&
 		len(changes.items) == 0 && len(commitments.items) == 0 && len(warnings.items) == 0 {
 		// Nothing worth injecting into a fresh session.
 		md = ""
 	}
 	res.Markdown = md
 	res.Tokens = domain.EstimateTokens(md)
-	for _, sec := range []*section{must, should, decisions, plans, changes, commitments} {
+	for _, sec := range []*section{must, work, should, decisions, plans, changes, commitments} {
 		res.Items += len(sec.items)
 	}
 	return res, nil

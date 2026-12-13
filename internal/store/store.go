@@ -176,8 +176,20 @@ type Mutator func(cur domain.Node) (domain.Node, error)
 // UpdateNode applies fn to the current node under a row lock, bumps the
 // version and records the change in node_versions.
 func (s *Store) UpdateNode(ctx context.Context, id uuid.UUID, fn Mutator, reason, by string) (domain.Node, error) {
+	return s.UpdateNodeWithLinks(ctx, id, fn, reason, by, nil)
+}
+
+// UpdateNodeWithLinks commits the new version and additional edges together.
+func (s *Store) UpdateNodeWithLinks(ctx context.Context, id uuid.UUID, fn Mutator, reason, by string, links []domain.Link) (domain.Node, error) {
 	err := s.tx(ctx, func(q *dbq.Queries) error {
-		return updateNode(ctx, q, id, fn, reason, by)
+		if err := updateNode(ctx, q, id, fn, reason, by); err != nil || len(links) == 0 {
+			return err
+		}
+		row, err := q.GetNode(ctx, id)
+		if err != nil {
+			return mapErr("get node", err)
+		}
+		return link(ctx, q, id, domain.Kind(row.Kind), links, by)
 	})
 	if err != nil {
 		return domain.Node{}, err

@@ -55,6 +55,7 @@ func invalid(format string, args ...any) error {
 
 // Service is the application core.
 type Service struct {
+	workMu sync.Mutex
 	st     *store.Store
 	search *search.Searcher
 	emb    embed.Embedder

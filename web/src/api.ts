@@ -40,6 +40,7 @@ export interface NodeView { node: Node; project: string | null; edges?: EdgeView
 export interface Page<T> { items: T[]; next_cursor: string | null; total: number }
 
 export interface HistoryItem {
+  snapshot?: Node;
   version: number; reason: string; changed_by: string; created_at: string; changed_fields: string[];
 }
 
