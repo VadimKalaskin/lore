@@ -9,6 +9,9 @@ always listed under **Breaking**).
 
 ## [0.3.0]
 
+**Upgrade:** run `lore migrate` after installing, then restart the daemon (`lore serve` refuses to start on the
+old schema). Migration 00006 only adds an index.
+
 ### Added
 
 - **Team activity** ([ADR-0010](docs/adr/0010-binding-budget-and-team-activity.md)): the new MCP tool
