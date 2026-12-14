@@ -24,6 +24,15 @@ const (
 	DefaultCooldown = 5 * time.Second
 )
 
+type backgroundKey struct{}
+
+// Background marks ctx as background indexing: Ollama requests made with it
+// carry "X-Lore-Background: 1", so a proxy in front of Ollama can serve
+// interactive searches first.
+func Background(ctx context.Context) context.Context {
+	return context.WithValue(ctx, backgroundKey{}, true)
+}
+
 // Ollama is a client for POST /api/embed. It is safe for concurrent use.
 type Ollama struct {
 	url       string
@@ -100,6 +109,9 @@ func (o *Ollama) embed(ctx context.Context, texts []string) ([][]float32, error)
 		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if ctx.Value(backgroundKey{}) != nil {
+		req.Header.Set("X-Lore-Background", "1")
+	}
 	resp, err := o.http.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)

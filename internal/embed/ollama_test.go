@@ -21,6 +21,7 @@ func vec(scale float32) []float32 {
 }
 
 func TestOllamaEmbed(t *testing.T) {
+	var header string
 	var got struct {
 		Model     string   `json:"model"`
 		Input     []string `json:"input"`
@@ -32,6 +33,7 @@ func TestOllamaEmbed(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
+		header = r.Header.Get("X-Lore-Background")
 		_ = json.NewDecoder(r.Body).Decode(&got)
 		_ = json.NewEncoder(w).Encode(map[string]any{"embeddings": [][]float32{vec(1), vec(10)}})
 	}))
@@ -44,6 +46,12 @@ func TestOllamaEmbed(t *testing.T) {
 	}
 	if got.Model != "bge-m3" || len(got.Input) != 2 || !got.Truncate || got.KeepAlive != embed.DefaultKeepAlive {
 		t.Fatalf("request = %+v", got)
+	}
+	if header != "" {
+		t.Fatalf("interactive request marked as background: %q", header)
+	}
+	if _, err := o.Embed(embed.Background(context.Background()), []string{"a", "b"}); err != nil || header != "1" {
+		t.Fatalf("background request header = %q, %v", header, err)
 	}
 	// Vectors come back L2-normalised.
 	for _, v := range vs {

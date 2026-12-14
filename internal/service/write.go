@@ -188,7 +188,9 @@ func (s *Service) rememberUpdate(ctx context.Context, in WriteInput, by Actor) (
 	if p.kind != cur.Kind {
 		return WriteResult{}, invalid("update_of %s: kind %s differs from existing kind %s", id, p.kind, cur.Kind)
 	}
-	n, err := s.st.UpdateNode(ctx, id, func(n domain.Node) (domain.Node, error) {
+	// The new version and its links are committed together: a bad link
+	// must not leave an edited node behind.
+	n, err := s.st.UpdateNodeWithLinks(ctx, id, func(n domain.Node) (domain.Node, error) {
 		if err := updatable(n); err != nil {
 			return n, err
 		}
@@ -200,14 +202,9 @@ func (s *Service) rememberUpdate(ctx context.Context, in WriteInput, by Actor) (
 			n.Tags = p.tags
 		}
 		return n, nil
-	}, "remember update_of", string(by))
+	}, "remember update_of", string(by), p.links)
 	if err != nil {
 		return WriteResult{}, wrapStoreErr(err)
-	}
-	if len(p.links) > 0 {
-		if err := s.st.AddLinks(ctx, id, p.links, string(by)); err != nil {
-			return WriteResult{}, wrapStoreErr(err)
-		}
 	}
 	return WriteResult{ID: &n.ID, Status: n.Status}, nil
 }

@@ -19,6 +19,18 @@ always listed under **Breaking**).
 - `lore queue failed | retry [id…] | purge [id…]`: list failed jobs with their last error, re-queue them with a
   fresh attempt budget, or forget them. `lore doctor` points to them when jobs failed.
 
+- Node page: **Restore** on an older version in History writes its content (title, summary, body, tags,
+  attrs) back as a new version; status and links stay. Not offered for components and commitments.
+- `lore serve --embed-batch N` (1–16) for hosts where a full embedding batch is slow; background embedding
+  requests carry `X-Lore-Background: 1`.
+
+
+### Changed
+
+- The embedding queue embeds active nodes before superseded and archived ones (migration 00006 adds a
+  matching partial index), so fresh knowledge becomes searchable first after a backfill.
+
+
 ### Fixed
 
 - Sessions in a linked git worktree (a sibling checkout made by `git worktree add`, or Claude Code's
@@ -39,6 +51,11 @@ always listed under **Breaking**).
   security / review / deploy before style) and only the five most important are never cut. Cut rules are
   announced with a pointer to `lore_conventions`. Budget trimming works in batches, which also makes
   `lore_context` on large projects several times faster.
+
+- `lore_remember` with `update_of` and links commits the new version and its links together: a link that
+  cannot be stored no longer leaves an edited node behind.
+- The background embedding worker has its own Ollama client, so a failing batch no longer puts interactive
+  search on cooldown.
 
 ## [0.2.1]
 

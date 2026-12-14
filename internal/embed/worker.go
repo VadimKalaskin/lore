@@ -158,6 +158,7 @@ func (w *Worker) step(ctx context.Context) (Stats, error) {
 	for i, it := range items {
 		texts[i] = Text(it.Title, it.Body, it.Attrs)
 	}
+	ctx = Background(ctx)
 	vecs, err := w.embed(ctx, texts)
 	if errors.Is(err, ErrUnavailable) || ctx.Err() != nil {
 		return st, err
@@ -240,3 +241,7 @@ func (w *Worker) save(ctx context.Context, it store.EmbedItem, vec []float32, st
 	}
 	return nil
 }
+
+// SetBatchSize caps how many nodes one Ollama request embeds (1..DefaultBatch),
+// for hosts where a full batch is slow. Call before Run or Drain.
+func (w *Worker) SetBatchSize(size int) { w.batch = max(1, min(DefaultBatch, size)) }

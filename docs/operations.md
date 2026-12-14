@@ -66,7 +66,11 @@ current (`--include-inactive` shows them).
 
 **Search** is hybrid: full-text (Russian + English) and bge-m3 vectors fused with Reciprocal Rank Fusion
 (ADR-0002). `lore serve` embeds new and changed nodes in the background. While Ollama is down, writes keep
-working, search answers full-text only with `degraded: true`, and the worker catches up later.
+working, search answers full-text only with `degraded: true`, and the worker catches up later. Active nodes
+are embedded before superseded and archived ones. On a slow host, `lore serve --embed-batch 2` sends smaller
+batches (default 16). Background requests carry `X-Lore-Background: 1`, so a proxy in front of Ollama can
+serve interactive searches first; the worker has its own Ollama client, so its failures never put search on
+cooldown.
 
 **Context bundles.** Every node has a one-line `summary` (≤ 120 chars). `lore_context` renders
 must-conventions and the top 3 decisions with their key fields (L1) and everything else as one-liners with ids

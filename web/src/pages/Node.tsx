@@ -255,11 +255,32 @@ export function NodePage({ id }: { id: string; params: URLSearchParams }) {
   if (!res.data) return <div className="page"><Spinner /></div>;
   const { node, project, edges = [] } = res.data;
   const writable = !SERVICE_KINDS.includes(node.kind);
+  // Commitments keep their status in attrs, so restoring old content would also reopen or close them.
+  const restorable = writable && node.status === 'active' && !['component', 'commitment'].includes(node.kind);
   const reload = () => {
     setModal(null);
     res.reload();
     hist.reload();
   };
+  async function restore(version: number) {
+    if (!window.confirm(`Restore the content of v${version} as a new version? Status and links will stay unchanged.`)) return;
+    try {
+      const history = await api.get<Page<HistoryItem>>(`/nodes/${node.id}/history`, { limit: 100, with_snapshots: true });
+      const old = history.items.find((item) => item.version === version)?.snapshot;
+      if (!old) return toast('Version unavailable. Reload the page.');
+      const attrs: Record<string, unknown> = { ...old.attrs };
+      for (const key of Object.keys(node.attrs)) {
+        if (!(key in old.attrs)) attrs[key] = null;
+      }
+      const patch = { title: old.title, body: old.body, summary: old.summary, tags: old.tags, attrs };
+      await api.patch(`/nodes/${node.id}`, { patch, reason: `Restored content from v${version}`, expected_version: node.version });
+      setVer(null);
+      reload();
+      toast('Restored as a new version.');
+    } catch (e) {
+      toast(toApiError(e).message);
+    }
+  }
   const component = edges.find((e) => e.type === 'belongs_to' && e.direction === 'out' && e.peer?.kind === 'component')?.peer;
   const supersededBy = edges.find((e) => e.type === 'supersedes' && e.direction === 'in')?.peer;
   return (
@@ -346,6 +367,9 @@ export function NodePage({ id }: { id: string; params: URLSearchParams }) {
               {hist.data?.items.map((h) => (
                 <li key={h.version} className={ver === h.version ? 'sel' : ''} onClick={() => setVer(h.version === ver ? null : h.version)} title="Show the diff to the previous version">
                   <b>v{h.version}</b>
+                  {restorable && h.version < node.version && (
+                    <button className="btn" onClick={(event) => { event.stopPropagation(); void restore(h.version); }}>Restore</button>
+                  )}
                   <span>{h.reason}</span>
                   <span className="muted">· {h.changed_by} · {fmtTime(h.created_at)}</span>
                   {h.changed_fields.length > 0 && <span className="muted">· {h.changed_fields.join(', ')}</span>}
