@@ -97,6 +97,31 @@ func TestResolveScope(t *testing.T) {
 	if _, err := w.svc.ResolveScope(ctx, "no-such-slug"); !errors.Is(err, service.ErrInvalid) || !strings.Contains(err.Error(), "be, mobile") {
 		t.Fatalf("unknown slug err = %v", err)
 	}
+
+	// A linked worktree next to the repository belongs to its project, at the
+	// same relative path, and so do its files.
+	wt := w.beDir + "-ACME-7"
+	gitdir := filepath.Join(w.beDir, ".git", "worktrees", "be-ACME-7")
+	for _, d := range []string{gitdir, filepath.Join(wt, "src", "bridge")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(wt, ".git"), []byte("gitdir: "+gitdir+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sc, _ = w.svc.ResolveScope(ctx, filepath.Join(wt, "src", "bridge"))
+	if sc.Slug() != "be" || sc.ComponentPath() != "src/bridge" {
+		t.Fatalf("worktree scope = slug %q comp %q", sc.Slug(), sc.ComponentPath())
+	}
+	if rel, err := sc.RelativeTo(filepath.Join(wt, "src", "bridge", "ws.go")); err != nil || rel != "src/bridge/ws.go" {
+		t.Fatalf("worktree file = %q, %v", rel, err)
+	}
+	// Claude Code worktrees live inside the repository, even after removal.
+	sc, _ = w.svc.ResolveScope(ctx, filepath.Join(w.beDir, ".claude", "worktrees", "orb-1a2b", "src", "bridge"))
+	if sc.Slug() != "be" || sc.ComponentPath() != "src/bridge" || sc.RelPath != "src/bridge" {
+		t.Fatalf("claude worktree scope = slug %q comp %q rel %q", sc.Slug(), sc.ComponentPath(), sc.RelPath)
+	}
 }
 
 func TestRememberValidationAndDuplicates(t *testing.T) {

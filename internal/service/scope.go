@@ -11,6 +11,7 @@ import (
 
 	"github.com/VadimKalaskin/lore/internal/config"
 	"github.com/VadimKalaskin/lore/internal/domain"
+	"github.com/VadimKalaskin/lore/internal/gitpath"
 )
 
 // Scope is a resolved `project` argument: a slug or an absolute path.
@@ -91,20 +92,14 @@ func (s *Service) ResolveScope(ctx context.Context, ref string) (Scope, error) {
 	if err != nil {
 		return Scope{}, err
 	}
-	var best *domain.Node
-	bestRoot := ""
-	for i := range projects {
-		var a domain.ProjectAttrs
-		if err := json.Unmarshal(projects[i].Attrs, &a); err != nil {
-			continue
-		}
-		for _, root := range a.Paths {
-			root, err := normalizePath(root)
-			if err != nil {
-				continue
-			}
-			if hasPathPrefix(path, root) && len(root) > len(bestRoot) {
-				best, bestRoot = &projects[i], root
+	best, bestRoot := matchProject(projects, path)
+	// A linked worktree (a sibling checkout or .claude/worktrees/<name>)
+	// belongs to its repository's project, at the same relative path.
+	if best == nil || strings.HasPrefix(relPath(bestRoot, path), ".claude/worktrees/") {
+		if main, ok := gitpath.MainCheckout(path); ok {
+			main = resolveSymlinks(main)
+			if p, root := matchProject(projects, main); p != nil {
+				best, bestRoot, path = p, root, main
 			}
 		}
 	}
@@ -132,6 +127,28 @@ func (s *Service) ResolveScope(ctx context.Context, ref string) (Scope, error) {
 		}
 	}
 	return sc, nil
+}
+
+// matchProject returns the project with the longest root containing path.
+func matchProject(projects []domain.Node, path string) (*domain.Node, string) {
+	var best *domain.Node
+	bestRoot := ""
+	for i := range projects {
+		var a domain.ProjectAttrs
+		if err := json.Unmarshal(projects[i].Attrs, &a); err != nil {
+			continue
+		}
+		for _, root := range a.Paths {
+			root, err := normalizePath(root)
+			if err != nil {
+				continue
+			}
+			if hasPathPrefix(path, root) && len(root) > len(bestRoot) {
+				best, bestRoot = &projects[i], root
+			}
+		}
+	}
+	return best, bestRoot
 }
 
 // resolveWriteScope is ResolveScope for writes: a path outside every
@@ -230,12 +247,19 @@ func (sc Scope) RelativeTo(p string) (string, error) {
 		_ = json.Unmarshal(sc.Project.Attrs, &a)
 		roots = a.Paths
 	}
-	for _, root := range roots {
-		if root == "" {
-			continue
-		}
-		if r, err := normalizePath(root); err == nil && hasPathPrefix(abs, r) {
-			return relPath(r, abs), nil
+	candidates := []string{abs}
+	if main, ok := gitpath.MainCheckout(abs); ok {
+		// A file of a linked worktree is the same file of the main checkout.
+		candidates = []string{resolveSymlinks(main), abs}
+	}
+	for _, c := range candidates {
+		for _, root := range roots {
+			if root == "" {
+				continue
+			}
+			if r, err := normalizePath(root); err == nil && hasPathPrefix(c, r) {
+				return relPath(r, c), nil
+			}
 		}
 	}
 	return "", invalid("path %q is outside project %q", p, sc.Slug())

@@ -251,8 +251,9 @@ func TestShortSessionsAndDailyLimit(t *testing.T) {
 	if _, err := f.h.Process(ctx, Job{TranscriptPath: "relative.jsonl"}); err == nil {
 		t.Fatal("relative path must fail")
 	}
-	if _, err := f.h.Process(ctx, Job{TranscriptPath: filepath.Join(f.dir, "missing.jsonl")}); err == nil {
-		t.Fatal("missing transcript must fail")
+	// Scratch sessions are deleted after they end: nothing to do, no failure.
+	if out, err := f.h.Process(ctx, Job{TranscriptPath: filepath.Join(f.dir, "missing.jsonl")}); err != nil || out.Action != "gone" {
+		t.Fatalf("missing transcript = %+v, %v; want gone", out, err)
 	}
 }
 
