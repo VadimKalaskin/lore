@@ -125,7 +125,9 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 	switch {
 	case herr == nil:
 		log.Info("job done")
-		return true, w.st.FinishJob(ctx, j.ID)
+		// The work is done even if the worker is stopping: record it, or the
+		// stale-job requeue would run it again.
+		return true, w.st.FinishJob(context.WithoutCancel(ctx), j.ID)
 	case errors.As(herr, &def):
 		log.Info("job deferred", "until", def.Until, "reason", def.Reason)
 		return true, w.st.DeferJob(ctx, j.ID, def.Until)

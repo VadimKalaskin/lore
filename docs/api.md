@@ -426,7 +426,7 @@ Who committed what and where, from `commit` nodes (merge commits excluded). Quer
 | `path` | file or directory, absolute or project-relative; only commits touching it (needs `project`) | — |
 | `days` | 1–90 | 7 |
 | `author` | case-insensitive substring of the author name | — |
-| `recent` | latest commits listed per author, 0–20 | 3 |
+| `recent` | latest commits listed per author, 1–20 | 3 |
 
 Response — authors sorted by commit count; author names are merged case- and whitespace-insensitively; at
 most 3000 commits are read (`truncated: true` beyond that):

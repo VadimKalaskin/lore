@@ -29,8 +29,12 @@ func MainCheckout(p string) (string, bool) {
 		if main, ok := mainRootOf(dir); ok {
 			return join(main, p, dir), true
 		}
-		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
-			// A repository of its own (or the main checkout).
+		if fi, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			// A repository of its own: the main checkout, or a clone that
+			// merely lives under .claude/worktrees/.
+			if fi.IsDir() && strings.Contains(dir+"/", claudeWorktrees) {
+				return p, false
+			}
 			break
 		}
 		parent := filepath.Dir(dir)

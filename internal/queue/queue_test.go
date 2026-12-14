@@ -89,6 +89,20 @@ func TestInterruptedJobIsRequeuedAndFailedJobsCanBeRetried(t *testing.T) {
 		t.Fatalf("interrupted job pending = %d, want 1 (re-queued, not failed)", n)
 	}
 
+	// A job that finished while the worker was stopping is recorded as done.
+	stopping2, stop2 := context.WithCancel(ctx)
+	w3 := queue.New(st, nil)
+	w3.Handle("quick", func(context.Context, store.Job) error { stop2(); return nil })
+	if _, err := queue.Enqueue(ctx, st, "quick", map[string]int{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w3.RunOnce(stopping2); err != nil {
+		t.Fatalf("finish after stop: %v", err)
+	}
+	if n, _ := st.PendingJobs(ctx, "quick", json.RawMessage(`{}`)); n != 0 {
+		t.Fatalf("finished job still pending = %d", n)
+	}
+
 	// Failed jobs can be listed, retried with a fresh budget, or forgotten.
 	w2 := queue.New(st, nil)
 	w2.Handle("bad", func(context.Context, store.Job) error { return queue.Permanent(errors.New("broken")) })

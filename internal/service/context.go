@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -227,8 +228,10 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 	// the first thing cut when the budget is short.
 	activity := &section{title: fmt.Sprintf("Team activity (%d days, from commits)", DefaultActivityDays)}
 	if sc.Project != nil {
+		// Best effort: the bundle (and the SessionStart hook) must not fail
+		// because the activity digest did.
 		act, err := s.Activity(ctx, ActivityInput{Project: in.Project, Recent: 1})
-		if err != nil {
+		if err != nil && ctx.Err() != nil {
 			return ContextResult{}, err
 		}
 		l0, l1 := activityLines(act)
@@ -449,7 +452,7 @@ func writeSection(b *strings.Builder, sec *section) {
 		b.WriteString("\n")
 	}
 	if sec.omitted > 0 && sec.omittedHint != "" {
-		fmt.Fprintf(b, sec.omittedHint+"\n", sec.omitted)
+		b.WriteString(strings.Replace(sec.omittedHint, "%d", strconv.Itoa(sec.omitted), 1) + "\n")
 	} else if sec.omitted > 0 {
 		fmt.Fprintf(b, "- … %d more omitted to fit the token budget (use lore_search).\n", sec.omitted)
 	} else if sec.more != "" {

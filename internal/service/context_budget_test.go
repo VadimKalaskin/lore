@@ -47,6 +47,15 @@ func TestContextBindingRulesShare(t *testing.T) {
 		t.Fatalf("binding order component %d, review %d, style %d:\n%s", comp, review, style, md)
 	}
 
+	// The hint quotes the caller's path verbatim, even with a percent sign.
+	odd, err := w.svc.Context(ctx, service.ContextInput{Project: w.beDir + "/src/bridge/50%off", MaxTokens: 1200})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(odd.Markdown, "%!") || !strings.Contains(odd.Markdown, "50%off") {
+		t.Fatalf("hint with %% in the path:\n%s", odd.Markdown)
+	}
+
 	// The SessionStart bundle obeys its budget too.
 	sess, err := w.svc.SessionContext(ctx, w.beDir)
 	if err != nil {

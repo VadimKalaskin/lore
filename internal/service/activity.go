@@ -42,7 +42,7 @@ type ActivityInput struct {
 	Days int
 	// Author keeps authors whose name contains it (case-insensitive).
 	Author string
-	// Recent is how many latest commits to list per author (default 3, max 20).
+	// Recent is how many latest commits to list per author (1..20, default 3).
 	Recent int
 }
 
@@ -102,8 +102,8 @@ func (s *Service) Activity(ctx context.Context, in ActivityInput) (ActivityResul
 	if in.Recent == 0 {
 		in.Recent = DefaultActivityRecent
 	}
-	if in.Recent < 0 || in.Recent > maxActivityRecent {
-		return ActivityResult{}, invalid("recent %d is out of range 0..%d", in.Recent, maxActivityRecent)
+	if in.Recent < 1 || in.Recent > maxActivityRecent {
+		return ActivityResult{}, invalid("recent %d is out of range 1..%d", in.Recent, maxActivityRecent)
 	}
 	sc, err := s.ResolveScope(ctx, in.Project)
 	if err != nil {

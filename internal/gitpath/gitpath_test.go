@@ -21,6 +21,9 @@ func TestMainCheckout(t *testing.T) {
 	sub := filepath.Join(repo, "vendor", "lib")
 	must(t, os.MkdirAll(sub, 0o755))
 	must(t, os.WriteFile(filepath.Join(sub, ".git"), []byte("gitdir: ../../.git/modules/lib\n"), 0o644))
+	// A full clone that merely lives under .claude/worktrees/ is its own repository.
+	clone := filepath.Join(repo, ".claude", "worktrees", "clone")
+	must(t, os.MkdirAll(filepath.Join(clone, ".git"), 0o755))
 
 	for _, tc := range []struct {
 		in, want string
@@ -33,6 +36,7 @@ func TestMainCheckout(t *testing.T) {
 		// Claude Code worktree that was already removed.
 		{filepath.Join(repo, ".claude", "worktrees", "orb-33df94", "web"), filepath.Join(repo, "web"), true},
 		{filepath.Join(base, "elsewhere"), filepath.Join(base, "elsewhere"), false},
+		{filepath.Join(clone, "src"), filepath.Join(clone, "src"), false},
 	} {
 		got, ok := MainCheckout(tc.in)
 		if got != tc.want || ok != tc.ok {

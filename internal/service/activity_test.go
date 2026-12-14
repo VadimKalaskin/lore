@@ -92,6 +92,9 @@ func TestActivity(t *testing.T) {
 	if _, err := w.svc.Activity(ctx, service.ActivityInput{Days: 91}); err == nil {
 		t.Fatal("days above 90 must fail")
 	}
+	if _, err := w.svc.Activity(ctx, service.ActivityInput{Recent: -1}); err == nil {
+		t.Fatal("recent below 1 must fail")
+	}
 
 	// The context bundle tells the agent who works here.
 	bundle, _ := w.svc.Context(ctx, service.ContextInput{Project: "be"})

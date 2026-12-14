@@ -158,7 +158,7 @@ type ActivityIn struct {
 	Path    string `json:"path,omitempty" jsonschema:"file or directory (absolute or project-relative); only commits touching it"`
 	Days    int    `json:"days,omitempty" jsonschema:"window in days, 1 to 90 (default 7)"`
 	Author  string `json:"author,omitempty" jsonschema:"part of an author name (case-insensitive)"`
-	Recent  int    `json:"recent,omitempty" jsonschema:"latest commits listed per author, 0 to 20 (default 3)"`
+	Recent  int    `json:"recent,omitempty" jsonschema:"latest commits listed per author, 1 to 20 (default 3)"`
 }
 
 // LinkIn is an outgoing edge of a write.
