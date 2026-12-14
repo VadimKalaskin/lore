@@ -1,10 +1,12 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -111,6 +113,8 @@ type section struct {
 	items []*item
 	// omitted counts items dropped to fit the budget.
 	omitted int
+	// omittedHint replaces the generic "omitted" line when set; %d is the count.
+	omittedHint string
 	// more is a closing line for items left out by the section's own cap.
 	more string
 }
@@ -162,8 +166,11 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 		}
 		conflicts = append(conflicts, r.Conflicts...)
 	}
-	must := &section{title: "Conventions — must"}
+	must := &section{title: "Conventions — must", omittedHint: mustOmittedHint(sc, in.Project)}
 	should := &section{title: "Conventions — should"}
+	// The most specific and most consequential binding rules first: when the
+	// budget cannot hold every must-rule, the tail is what gets cut (ADR-0010).
+	slices.SortStableFunc(convs, compareBinding)
 	for _, c := range convs {
 		if c.Attrs.Enforcement == domain.EnforcementMust {
 			must.add(conventionL0(c), conventionLine(c), full(true))
@@ -217,6 +224,27 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 		changes.add(c.l0(), c.l1(), full(false))
 	}
 
+	// Who on the team committed what and where lately (ADR-0010): L0 lines,
+	// the first thing cut when the budget is short.
+	activity := &section{title: fmt.Sprintf("Team activity (%d days, from commits)", DefaultActivityDays)}
+	if sc.Project != nil {
+		// Best effort: the bundle (and the SessionStart hook) must not fail
+		// because the activity digest did.
+		act, err := s.Activity(ctx, ActivityInput{Project: in.Project, Recent: 1})
+		if err != nil && ctx.Err() != nil {
+			return ContextResult{}, err
+		}
+		l0, l1 := activityLines(act)
+		for i := range l0 {
+			activity.add(l0[i], l1[i], full(false))
+		}
+		if n := len(act.Authors) - len(l0); n > 0 {
+			activity.more = fmt.Sprintf("- … %d more author(s); details with lore_activity.", n)
+		} else if len(l0) > 0 {
+			activity.more = "- Details, a file or an author: lore_activity."
+		}
+	}
+
 	// Reminder of my own promises (ADR-0006): always L0, at most 5 lines.
 	commitments := &section{title: "My commitments"}
 	reminders, more, err := s.commitmentReminders(ctx, sc)
@@ -257,58 +285,123 @@ func (s *Service) bundle(ctx context.Context, in ContextInput, mode bundleMode) 
 	render := func() string {
 		var b strings.Builder
 		b.WriteString(header)
-		for _, sec := range []*section{must, should, decisions, plans, changes, commitments, warnings} {
+		for _, sec := range []*section{must, should, decisions, plans, changes, activity, commitments, warnings} {
 			writeSection(&b, sec)
 		}
 		return strings.TrimRight(b.String(), "\n") + "\n"
 	}
 	md := render()
 	over := func() bool { return domain.EstimateTokens(md) > in.MaxTokens }
+	excess := func() int { return domain.EstimateTokens(md) - in.MaxTokens }
+	lineTokens := func(s string) int { return max(1, domain.EstimateTokens(s+"\n")) }
+	// Big projects have hundreds of rules, so items are changed in batches
+	// worth about the excess and the bundle is re-rendered once per batch.
+
 	// Over budget, first demote L1 → L0 (ADR-0003), lowest priority first:
-	// changes, plans, decisions, should, must; within a section from the end.
-	// An explicit l1 request keeps key fields and only drops items.
-	demote := []*section{changes, plans, decisions, should, must}
+	// team activity, changes, plans, decisions, should, must; within a
+	// section from the end. An explicit l1 request keeps key fields and only
+	// drops items.
+	demote := []*section{activity, changes, plans, decisions, should, must}
 	if detail == DetailL1 {
 		demote = nil
 	}
 	for _, sec := range demote {
-		for i := len(sec.items) - 1; i >= 0 && over(); i-- {
-			if it := sec.items[i]; it.full && it.l0 != it.l1 {
-				it.full = false
-				res.Truncated = true
-				md = render()
+		i := len(sec.items) - 1
+		for over() && i >= 0 {
+			need := excess()
+			for ; i >= 0 && need > 0; i-- {
+				if it := sec.items[i]; it.full && it.l0 != it.l1 {
+					need -= lineTokens(it.l1) - lineTokens(it.l0)
+					it.full = false
+					res.Truncated = true
+				}
 			}
+			md = render()
 		}
 	}
-	// Then drop items: changes, plans, decisions, commitment
-	// reminders (ADR-0006), should-rules. Must-conventions are never dropped.
-	trimOrder := []*section{changes, plans, decisions, commitments, should}
-	for over() {
-		trimmed := false
-		for _, sec := range trimOrder {
-			if len(sec.items) > 0 {
-				sec.items = sec.items[:len(sec.items)-1]
-				sec.omitted++
-				trimmed = true
-				break
+
+	// Rules (must and should) may fill at most mustSharePercent of the budget
+	// while other sections still have items, so that a project with hundreds
+	// of binding rules still shows its decisions, plans and changes
+	// (ADR-0010). Should-rules go first; the least specific must-rules next,
+	// never below minMustItems. Cut must-rules stay one lore_conventions call
+	// away and the bundle says so.
+	var cutMust []*item // must-rules cut, latest last
+	// drop removes items from the end of sec worth about need tokens, never
+	// going below floor items, and re-renders. It reports whether it dropped.
+	drop := func(sec *section, need, floor int) bool {
+		dropped := false
+		for need > 0 && len(sec.items) > floor {
+			it := sec.items[len(sec.items)-1]
+			if sec == must {
+				cutMust = append(cutMust, it)
 			}
+			sec.items = sec.items[:len(sec.items)-1]
+			sec.omitted++
+			need -= lineTokens(it.line())
+			dropped = true
 		}
-		res.Truncated = res.Truncated || trimmed
-		if !trimmed {
-			warn(fmt.Sprintf("- Must-conventions alone exceed max_tokens=%d; nothing else fits.", in.MaxTokens))
+		if dropped {
+			res.Truncated = true
 			md = render()
+		}
+		return dropped
+	}
+	rulesCap := in.MaxTokens * mustSharePercent / 100
+	others := len(decisions.items) + len(plans.items) + len(changes.items) + len(activity.items) + len(commitments.items)
+	for others > 0 && over() {
+		rules := sectionTokens(must) + sectionTokens(should)
+		if rules <= rulesCap {
 			break
 		}
+		need := min(excess(), rules-rulesCap)
+		if !drop(should, need, 0) && !drop(must, need, minMustItems) {
+			break
+		}
+	}
+	// Then drop items: team activity, changes, plans, decisions, commitment
+	// reminders (ADR-0006), should-rules, and last the least specific
+	// must-rules.
+	for _, sec := range []*section{activity, changes, plans, decisions, commitments, should} {
+		for over() && drop(sec, excess(), 0) {
+		}
+	}
+	for over() && drop(must, excess(), minMustItems) {
+	}
+	// Must-rules were cut to make room for other sections; if those had to
+	// go anyway, give the room back to the rules.
+	if len(decisions.items)+len(plans.items)+len(changes.items)+len(activity.items)+len(commitments.items) == 0 {
+		// The omitted line costs about as much as a rule, so restoring the
+		// last cut rule may even shrink the bundle: keep any restore that
+		// fits or does not grow it.
+		for len(cutMust) > 0 {
+			before := domain.EstimateTokens(md)
+			it := cutMust[len(cutMust)-1]
+			must.items = append(must.items, it)
+			must.omitted--
+			md = render()
+			if over() && domain.EstimateTokens(md) > before {
+				must.items = must.items[:len(must.items)-1]
+				must.omitted++
+				md = render()
+				break
+			}
+			cutMust = cutMust[:len(cutMust)-1]
+		}
+	}
+	if over() {
+		warn(fmt.Sprintf("- The %d most important must-conventions alone exceed max_tokens=%d; nothing else fits.",
+			len(must.items), in.MaxTokens))
 		md = render()
 	}
-	if mode == modeSessionStart && len(must.items) == 0 && len(plans.items) == 0 &&
-		len(changes.items) == 0 && len(commitments.items) == 0 && len(warnings.items) == 0 {
+	if mode == modeSessionStart && len(must.items) == 0 && len(plans.items) == 0 && len(changes.items) == 0 &&
+		len(activity.items) == 0 && len(commitments.items) == 0 && len(warnings.items) == 0 {
 		// Nothing worth injecting into a fresh session.
 		md = ""
 	}
 	res.Markdown = md
 	res.Tokens = domain.EstimateTokens(md)
-	for _, sec := range []*section{must, should, decisions, plans, changes, commitments} {
+	for _, sec := range []*section{must, should, decisions, plans, changes, activity, commitments} {
 		res.Items += len(sec.items)
 	}
 	return res, nil
@@ -358,12 +451,91 @@ func writeSection(b *strings.Builder, sec *section) {
 		b.WriteString(it.line())
 		b.WriteString("\n")
 	}
-	if sec.omitted > 0 {
+	if sec.omitted > 0 && sec.omittedHint != "" {
+		b.WriteString(strings.Replace(sec.omittedHint, "%d", strconv.Itoa(sec.omitted), 1) + "\n")
+	} else if sec.omitted > 0 {
 		fmt.Fprintf(b, "- … %d more omitted to fit the token budget (use lore_search).\n", sec.omitted)
 	} else if sec.more != "" {
 		b.WriteString(sec.more + "\n")
 	}
 	b.WriteString("\n")
+}
+
+// Budget split for binding rules (ADR-0010).
+const (
+	// mustSharePercent is the part of max_tokens must-rules may take while
+	// other sections still have items.
+	mustSharePercent = 60
+	// minMustItems, the most important must-rules, are never cut.
+	minMustItems = 5
+)
+
+// sectionTokens estimates the tokens a section takes in the bundle.
+func sectionTokens(sec *section) int {
+	var b strings.Builder
+	writeSection(&b, sec)
+	return domain.EstimateTokens(b.String())
+}
+
+// mustOmittedHint tells the agent how to get the binding rules that did not
+// fit: they are still binding.
+func mustOmittedHint(sc Scope, ref string) string {
+	target := "this project"
+	if ref != "" {
+		target = fmt.Sprintf("project=%q", ref)
+	} else if slug := sc.Slug(); slug != "" {
+		target = fmt.Sprintf("project=%q", slug)
+	}
+	return "- … %d more binding rule(s) did not fit the budget and still apply: call lore_conventions(" + target +
+		", path=<file>) before you change code."
+}
+
+// bindingCategoryOrder ranks categories by the damage a missed rule does:
+// security and approval rules first, style last.
+var bindingCategoryOrder = []domain.Category{
+	"security", "review", "deploy", "branching", "commit_style", "api_contract", "testing", "tooling",
+	"code_style", "naming", "docs", "other",
+}
+
+// compareBinding orders conventions for the bundle: must before should,
+// then rules for the file being edited, then rules a person or an agent
+// stated before rules extracted from documents and sessions, then the most
+// specific scope (component, project, global, rules for other paths), then
+// the category order above, then the most recently changed.
+func compareBinding(a, b domain.ResolvedConvention) int {
+	pathA := a.Level == domain.LevelPath && !a.Conditional
+	pathB := b.Level == domain.LevelPath && !b.Conditional
+	return cmp.Or(
+		boolCmp(a.Attrs.Enforcement != domain.EnforcementMust, b.Attrs.Enforcement != domain.EnforcementMust),
+		boolCmp(!pathA, !pathB),
+		boolCmp(isExtracted(a.Node), isExtracted(b.Node)),
+		scopeRank(a)-scopeRank(b),
+		categoryRank(a.Attrs.Category)-categoryRank(b.Attrs.Category),
+		b.Node.UpdatedAt.Compare(a.Node.UpdatedAt),
+	)
+}
+
+func scopeRank(c domain.ResolvedConvention) int {
+	switch {
+	case c.Conditional:
+		return 4
+	case c.Level == domain.LevelPath:
+		return 0
+	case c.Level == domain.LevelComponent:
+		return 1
+	case c.Level == domain.LevelProject:
+		return 2
+	}
+	return 3
+}
+
+func isExtracted(n domain.Node) bool { return strings.HasPrefix(n.CreatedBy, "ingest:") }
+
+func categoryRank(c domain.Category) int {
+	if i := slices.Index(bindingCategoryOrder, c); i >= 0 {
+		return i
+	}
+	return len(bindingCategoryOrder)
 }
 
 func conventionLine(c domain.ResolvedConvention) string {

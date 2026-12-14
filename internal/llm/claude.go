@@ -2,6 +2,7 @@ package llm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -60,6 +61,14 @@ func (c *ClaudeCLI) Complete(ctx context.Context, req Request) ([]byte, error) {
 	}
 	out, err := run(ctx, env, []byte(prompt), bin, c.Args(req.Schema)...)
 	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, fmt.Errorf("claude -p: timed out after %s (raise the timeout in the config): %w",
+				cmp.Or(c.Timeout, DefaultTimeout), err)
+		}
+		// Claude Code reports most failures on stdout as a JSON result.
+		if _, jerr := ResultJSON(out); jerr != nil && len(bytes.TrimSpace(out)) > 0 {
+			return nil, fmt.Errorf("claude -p: %w; %s", err, FirstN(jerr.Error(), 300))
+		}
 		return nil, fmt.Errorf("claude -p: %w", err)
 	}
 	return ResultJSON(out)

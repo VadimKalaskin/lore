@@ -215,6 +215,7 @@ func (s *Server) apiRoutes() *http.ServeMux {
 	m.HandleFunc("GET /api/v1/projects/map", s.projectsMap)
 	m.HandleFunc("GET /api/v1/plans", s.plans)
 	m.HandleFunc("GET /api/v1/commitments", s.commitments)
+	m.HandleFunc("GET /api/v1/activity", s.activity)
 	return m
 }
 
@@ -986,6 +987,28 @@ func (s *Server) commitments(w http.ResponseWriter, r *http.Request) {
 	res, err := s.svc.CommitmentBoard(r.Context(), service.CommitmentsInput{
 		Status: q.str("status"), Direction: q.str("direction"), DueBefore: q.str("due_before"),
 		Counterparty: q.str("counterparty"), Project: q.str("project"), Limit: limit,
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
+	q := query{r}
+	days, err := q.integer("days")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	recent, err := q.integer("recent")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	res, err := s.svc.Activity(r.Context(), service.ActivityInput{
+		Project: q.str("project"), Path: q.str("path"), Days: days, Author: q.str("author"), Recent: recent,
 	})
 	if err != nil {
 		s.fail(w, r, err)

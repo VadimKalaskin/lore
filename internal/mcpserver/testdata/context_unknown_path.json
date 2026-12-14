@@ -2,6 +2,7 @@
   "is_error": false,
   "structured": {
     "component": null,
+    "markdown": "# Lore context\nNo registered project for `/not/a/repo`; showing global knowledge only.\n\n## Conventions — must\n- [review] Never commit or push without explicit user approval _(global; id: <id-1>)_\n",
     "max_tokens": 4000,
     "project": null,
     "tokens": 76,

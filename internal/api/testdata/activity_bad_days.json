@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": {
+      "code": "invalid_input",
+      "field": "days",
+      "message": "invalid input: days must be an integer, got \"0x\""
+    }
+  },
+  "status": 400
+}

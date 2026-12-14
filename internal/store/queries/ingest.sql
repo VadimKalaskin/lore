@@ -78,3 +78,18 @@ SELECT evidence, status, project_id FROM nodes WHERE evidence <> '';
 SELECT n.* FROM edges e JOIN node_rows n ON n.id = e.to_id
 WHERE e.type = 'derived_from' AND e.from_id = @node_id
 ORDER BY n.created_at, n.id;
+
+-- name: ListFailedJobs :many
+SELECT id, type, attempts, payload, coalesce(last_error, '')::text AS last_error, created_at, updated_at
+FROM ingest_jobs WHERE status = 'failed' ORDER BY updated_at DESC, id DESC LIMIT @lim;
+
+-- name: RetryFailedJobs :execrows
+-- Puts failed jobs (all when ids is NULL) back into the queue with a fresh
+-- attempt budget.
+UPDATE ingest_jobs SET status = 'queued', attempts = 0, last_error = NULL, run_after = now(), updated_at = now()
+WHERE status = 'failed' AND (sqlc.narg(ids)::bigint[] IS NULL OR id = ANY(sqlc.narg(ids)::bigint[]));
+
+-- name: DeleteFailedJobs :execrows
+-- Forgets failed jobs (all when ids is NULL).
+DELETE FROM ingest_jobs
+WHERE status = 'failed' AND (sqlc.narg(ids)::bigint[] IS NULL OR id = ANY(sqlc.narg(ids)::bigint[]));

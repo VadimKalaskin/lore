@@ -1,0 +1,12 @@
+{
+  "is_error": false,
+  "structured": {
+    "authors": [],
+    "commits": 0,
+    "component": null,
+    "days": 7,
+    "project": "mobile",
+    "since": "<date>",
+    "truncated": false
+  }
+}

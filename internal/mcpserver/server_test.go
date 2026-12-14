@@ -212,7 +212,7 @@ func TestToolsContract(t *testing.T) {
 	for i, tl := range res.Tools {
 		names[i] = tl.Name
 	}
-	want := "lore_commitments lore_context lore_conventions lore_get lore_neighbors lore_propose lore_remember lore_search lore_supersede lore_update"
+	want := "lore_activity lore_commitments lore_context lore_conventions lore_get lore_neighbors lore_propose lore_remember lore_search lore_supersede lore_update"
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("tools = %s", got)
 	}
@@ -276,7 +276,12 @@ func TestToolCallsGolden(t *testing.T) {
 	h.call("conventions_component", "lore_conventions", map[string]any{"project": bridge})
 	h.call("conventions_path", "lore_conventions", map[string]any{"project": "be", "path": "app/Models/User.php", "category": "code_style"})
 	h.call("context_mobile", "lore_context", map[string]any{"project": filepath.Join(h.mobDir, "lib"), "task": "ассистент WS"})
-	h.call("context_unknown_path", "lore_context", map[string]any{"project": "/not/a/repo"})
+	ctxOut := h.call("context_unknown_path", "lore_context", map[string]any{"project": "/not/a/repo"})
+	// Clients that read only structured content (Claude Code) must still
+	// receive the bundle, not just its metadata.
+	if md, _ := ctxOut["markdown"].(string); !strings.Contains(md, "# Lore context") {
+		t.Fatalf("lore_context structured content has no bundle: %v", ctxOut)
+	}
 
 	h.call("update_decision", "lore_update", map[string]any{"id": decID,
 		"patch":  map[string]any{"tags": []string{"ws", "contract"}, "attrs": map[string]any{"consequences": "Flutter app changes ship in the same task."}},
@@ -333,4 +338,6 @@ func TestCommitmentsGolden(t *testing.T) {
 	h.call("commitments_due_before", "lore_commitments", map[string]any{"due_before": day(0)})
 	h.call("commitments_bad_status_error", "lore_commitments", map[string]any{"status": "late"})
 	h.call("context_commitment_reminder", "lore_context", map[string]any{"project": h.mobDir})
+	h.call("activity_no_commits", "lore_activity", map[string]any{"project": h.mobDir})
+	h.call("activity_bad_days_error", "lore_activity", map[string]any{"days": 365})
 }

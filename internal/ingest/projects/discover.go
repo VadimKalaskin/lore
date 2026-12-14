@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
+
+	"github.com/VadimKalaskin/lore/internal/gitpath"
 )
 
 // Repo is a discovered repository; one Repo may map to several paths when
@@ -97,9 +99,11 @@ func excluded(globs []string, path string) bool {
 	return false
 }
 
+// isGitRepo reports whether dir is a repository of its own. A linked
+// worktree is not: it belongs to the project of its main checkout.
 func isGitRepo(dir string) bool {
 	_, err := os.Stat(filepath.Join(dir, ".git"))
-	return err == nil
+	return err == nil && !gitpath.IsLinkedWorktree(dir)
 }
 
 func inspect(ctx context.Context, dir string) Repo {

@@ -44,6 +44,14 @@ func TestDiscover(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(a, "plain-dir"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// A linked worktree of mono is not a project of its own.
+	wt := filepath.Join(a, "mono-ACME-7")
+	if err := os.MkdirAll(wt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wt, ".git"), []byte("gitdir: "+filepath.Join(a, "mono", ".git", "worktrees", "mono-ACME-7")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	repos, err := Discover(context.Background(), Options{
 		Roots:      []string{a, b, filepath.Join(a, "missing")},

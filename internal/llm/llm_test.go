@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/VadimKalaskin/lore/internal/config"
 )
@@ -34,6 +35,22 @@ func TestClaudeCLIComplete(t *testing.T) {
 	}
 	if _, err := c.Complete(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "claude -p") {
 		t.Fatalf("runner error: %v", err)
+	}
+	// Claude Code puts its error on stdout; it must reach last_error.
+	c.Run = func(context.Context, []string, []byte, string, ...string) ([]byte, error) {
+		return []byte(`{"is_error":true,"subtype":"error_max_turns","result":"Credit balance is too low"}`), errors.New("exit status 1")
+	}
+	if _, err := c.Complete(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "Credit balance is too low") {
+		t.Fatalf("stdout error lost: %v", err)
+	}
+	// A run killed by the timeout says so instead of "signal: killed".
+	c.Timeout = time.Millisecond
+	c.Run = func(ctx context.Context, _ []string, _ []byte, _ string, _ ...string) ([]byte, error) {
+		<-ctx.Done()
+		return nil, errors.New("signal: killed")
+	}
+	if _, err := c.Complete(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "timed out after 1ms") {
+		t.Fatalf("timeout error: %v", err)
 	}
 }
 

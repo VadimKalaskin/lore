@@ -101,6 +101,9 @@ lore import docs [--no-extract]         # CLAUDE.md/AGENTS.md/docs/**/*.md as so
 lore import claude-memory               # ~/.claude/projects/*/memory/*.md (read-only)
 lore queue status                       # jobs by type/status and the review queue size
 lore queue run                          # process ready jobs now (`lore serve` does this continuously)
+lore queue failed                       # failed jobs with their last error
+lore queue retry [id…]                  # re-queue failed jobs (all without ids) with a fresh attempt budget
+lore queue purge [id…]                  # forget failed jobs (all without ids)
 lore review                             # inbox: [a]pprove, [e]dit+approve in $EDITOR, [r]eject, [m]erge-into
 ```
 

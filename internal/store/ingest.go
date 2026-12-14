@@ -178,3 +178,32 @@ func (s *Store) DerivedFrom(ctx context.Context, id uuid.UUID) ([]domain.Node, e
 	}
 	return toNodes(rows), nil
 }
+
+// FailedJob is a job that ran out of attempts or failed permanently.
+type FailedJob = dbq.ListFailedJobsRow
+
+// FailedJobs returns failed jobs, latest first, at most limit.
+func (s *Store) FailedJobs(ctx context.Context, limit int) ([]FailedJob, error) {
+	rows, err := s.q.ListFailedJobs(ctx, int32(limit))
+	return rows, mapErr("failed jobs", err)
+}
+
+// RetryFailedJobs re-queues failed jobs with a fresh attempt budget: the
+// given ids, or every failed job when ids is empty.
+func (s *Store) RetryFailedJobs(ctx context.Context, ids []int64) (int, error) {
+	if len(ids) == 0 {
+		ids = nil
+	}
+	n, err := s.q.RetryFailedJobs(ctx, ids)
+	return int(n), mapErr("retry failed jobs", err)
+}
+
+// DeleteFailedJobs forgets failed jobs: the given ids, or every failed job
+// when ids is empty.
+func (s *Store) DeleteFailedJobs(ctx context.Context, ids []int64) (int, error) {
+	if len(ids) == 0 {
+		ids = nil
+	}
+	n, err := s.q.DeleteFailedJobs(ctx, ids)
+	return int(n), mapErr("delete failed jobs", err)
+}

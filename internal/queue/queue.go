@@ -115,10 +115,19 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 	log := w.log.With("job", j.ID, "type", j.Type, "attempt", j.Attempts, "ms", time.Since(start).Milliseconds())
 	var def *DeferError
 	var perm permanentError
+	if herr != nil && ctx.Err() != nil {
+		// The worker is stopping (daemon restart, laptop shutdown): the
+		// handler was interrupted, not wrong. Put the job back without
+		// counting the attempt; the store call must outlive ctx.
+		log.Info("job interrupted, re-queued", "err", herr.Error())
+		return true, w.st.DeferJob(context.WithoutCancel(ctx), j.ID, w.now())
+	}
 	switch {
 	case herr == nil:
 		log.Info("job done")
-		return true, w.st.FinishJob(ctx, j.ID)
+		// The work is done even if the worker is stopping: record it, or the
+		// stale-job requeue would run it again.
+		return true, w.st.FinishJob(context.WithoutCancel(ctx), j.ID)
 	case errors.As(herr, &def):
 		log.Info("job deferred", "until", def.Until, "reason", def.Reason)
 		return true, w.st.DeferJob(ctx, j.ID, def.Until)

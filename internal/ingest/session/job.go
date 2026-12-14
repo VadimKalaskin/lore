@@ -45,7 +45,7 @@ type Handler struct {
 
 // Outcome is what Process did with one transcript (for the CLI and tests).
 type Outcome struct {
-	Action string                `json:"action"` // extracted, unchanged, short, deferred
+	Action string                `json:"action"` // extracted, unchanged, short, gone, deferred
 	Turns  int                   `json:"turns"`
 	Result service.ProposeResult `json:"result"`
 }
@@ -77,7 +77,9 @@ func (h *Handler) Process(ctx context.Context, p Job) (Outcome, error) {
 	}
 	raw, err := readCapped(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return Outcome{}, queue.Permanent(err)
+		// Scratch and temporary sessions are deleted soon after they end;
+		// a transcript that is gone has nothing left to extract.
+		return Outcome{Action: "gone"}, nil
 	}
 	if err != nil {
 		return Outcome{}, err

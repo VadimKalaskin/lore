@@ -206,6 +206,99 @@ func newQueueCmd(a *app) *cobra.Command {
 			fmt.Fprintf(out, "review queue: %d drafts\n", n)
 			return nil
 		},
-	})
+	}, newQueueFailedCmd(a), newQueueRetryCmd(a), newQueuePurgeCmd(a))
 	return cmd
+}
+
+func newQueueFailedCmd(a *app) *cobra.Command {
+	var limit int
+	cmd := &cobra.Command{
+		Use:   "failed",
+		Short: "List failed jobs with their last error",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			svc, closeFn, err := a.openService(cmd.Context())
+			if err != nil {
+				return err
+			}
+			defer closeFn()
+			rows, err := svc.Store().FailedJobs(cmd.Context(), limit)
+			if err != nil {
+				return err
+			}
+			out := cmd.OutOrStdout()
+			if len(rows) == 0 {
+				fmt.Fprintln(out, "no failed jobs")
+				return nil
+			}
+			for _, r := range rows {
+				fmt.Fprintf(out, "%-6d %-16s %s  attempts=%d  %s\n", r.ID, r.Type, r.UpdatedAt.Format("2006-01-02 15:04"),
+					r.Attempts, strings.Join(strings.Fields(r.LastError), " "))
+			}
+			fmt.Fprintln(out, "\nretry: lore queue retry [id…] · forget: lore queue purge [id…]")
+			return nil
+		},
+	}
+	cmd.Flags().IntVar(&limit, "limit", 100, "at most this many jobs")
+	return cmd
+}
+
+func newQueueRetryCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "retry [id…]",
+		Short: "Re-queue failed jobs (all of them without ids) with a fresh attempt budget",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ids, err := jobIDs(args)
+			if err != nil {
+				return err
+			}
+			svc, closeFn, err := a.openService(cmd.Context())
+			if err != nil {
+				return err
+			}
+			defer closeFn()
+			n, err := svc.Store().RetryFailedJobs(cmd.Context(), ids)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "re-queued %d failed jobs; the daemon picks them up within seconds\n", n)
+			return nil
+		},
+	}
+}
+
+func newQueuePurgeCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "purge [id…]",
+		Short: "Forget failed jobs (all of them without ids); sources and drafts are kept",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ids, err := jobIDs(args)
+			if err != nil {
+				return err
+			}
+			svc, closeFn, err := a.openService(cmd.Context())
+			if err != nil {
+				return err
+			}
+			defer closeFn()
+			n, err := svc.Store().DeleteFailedJobs(cmd.Context(), ids)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "forgot %d failed jobs\n", n)
+			return nil
+		},
+	}
+}
+
+func jobIDs(args []string) ([]int64, error) {
+	ids := make([]int64, 0, len(args))
+	for _, s := range args {
+		id, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("job id %q is not a positive number", s)
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }

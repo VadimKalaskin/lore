@@ -547,6 +547,8 @@ func TestRESTCommitments(t *testing.T) {
 	h.call("commitments_filtered", "GET", "/api/v1/commitments?direction=i_owe&counterparty=bo", nil)
 	h.call("commitments_overdue_badge", "GET", "/api/v1/commitments?status=overdue&limit=1", nil)
 	h.call("commitments_bad_direction", "GET", "/api/v1/commitments?direction=mine", nil)
+	h.call("activity_empty", "GET", "/api/v1/activity?project=be&days=30", nil)
+	h.call("activity_bad_days", "GET", "/api/v1/activity?days=0x", nil)
 	h.call("commitment_done", "PATCH", "/api/v1/nodes/"+h.ids["late"], map[string]any{
 		"patch": map[string]any{"attrs": map[string]any{"commitment_status": "done"}}, "reason": "promises: done", "expected_version": 1})
 	h.call("commitments_after_done", "GET", "/api/v1/commitments?status=done", nil)

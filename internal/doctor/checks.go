@@ -399,6 +399,9 @@ func QueueCheck(svc *service.Service) Check {
 		msg := fmt.Sprintf("%d nodes (%d active, %d draft, %d superseded); jobs: %d queued, %d failed; embeddings: %d done, %d pending, %d failed",
 			total, byStatus["active"], byStatus["draft"], byStatus["superseded"], queued, failed,
 			emb["done"], emb["pending"], emb["failed"])
+		if failed > 0 {
+			msg += " (failed jobs: lore queue failed, then retry or purge)"
+		}
 		if emb["failed"] > 0 {
 			msg += " (lore embed --retry-failed)"
 		}

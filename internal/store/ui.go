@@ -38,6 +38,8 @@ type (
 	AffectsEdge = dbq.AffectsEdgesRow
 	// DraftDuplicate is an active node similar to a draft.
 	DraftDuplicate = dbq.DraftDuplicatesRow
+	// RecentCommit is a commit row for the team activity digest.
+	RecentCommit = dbq.RecentCommitsRow
 )
 
 // Sort orders of ListNodes.
@@ -291,6 +293,13 @@ func (s *Store) TimelineCommits(ctx context.Context, r CommitRange, projectIDs [
 		ProjectIds: projectIDs, WithGlobal: withGlobal, FromAt: r.From, ToAt: r.To, WithMerges: r.WithMerges, Lim: int32(limit),
 	})
 	return rows, mapErr("timeline commits", err)
+}
+
+// RecentCommits returns non-merge commits of a project (all projects when
+// projectID is nil) committed at or after since, newest first, at most limit.
+func (s *Store) RecentCommits(ctx context.Context, projectID *uuid.UUID, since time.Time, limit int) ([]RecentCommit, error) {
+	rows, err := s.q.RecentCommits(ctx, dbq.RecentCommitsParams{ProjectID: projectID, Since: since, Lim: int32(limit)})
+	return rows, mapErr("recent commits", err)
 }
 
 // AffectsEdges returns every affects edge with facts about both ends.

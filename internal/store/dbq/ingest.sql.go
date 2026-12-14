@@ -87,6 +87,20 @@ func (q *Queries) DeferJob(ctx context.Context, arg DeferJobParams) error {
 	return err
 }
 
+const deleteFailedJobs = `-- name: DeleteFailedJobs :execrows
+DELETE FROM ingest_jobs
+WHERE status = 'failed' AND ($1::bigint[] IS NULL OR id = ANY($1::bigint[]))
+`
+
+// Forgets failed jobs (all when ids is NULL).
+func (q *Queries) DeleteFailedJobs(ctx context.Context, ids []int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFailedJobs, ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const derivedFromSources = `-- name: DerivedFromSources :many
 SELECT n.id, n.kind, n.title, n.body, n.status, n.project_id, n.component_id, n.tags, n.attrs, n.confidence, n.evidence, n.update_of, n.created_by, n.version, n.valid_from, n.valid_to, n.embedding_status, n.created_at, n.updated_at, n.summary FROM edges e JOIN node_rows n ON n.id = e.to_id
 WHERE e.type = 'derived_from' AND e.from_id = $1
@@ -346,6 +360,49 @@ func (q *Queries) ListEvidence(ctx context.Context) ([]ListEvidenceRow, error) {
 	return items, nil
 }
 
+const listFailedJobs = `-- name: ListFailedJobs :many
+SELECT id, type, attempts, payload, coalesce(last_error, '')::text AS last_error, created_at, updated_at
+FROM ingest_jobs WHERE status = 'failed' ORDER BY updated_at DESC, id DESC LIMIT $1
+`
+
+type ListFailedJobsRow struct {
+	ID        int64
+	Type      string
+	Attempts  int32
+	Payload   json.RawMessage
+	LastError string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ListFailedJobs(ctx context.Context, lim int32) ([]ListFailedJobsRow, error) {
+	rows, err := q.db.Query(ctx, listFailedJobs, lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFailedJobsRow{}
+	for rows.Next() {
+		var i ListFailedJobsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Attempts,
+			&i.Payload,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const requeueStaleJobs = `-- name: RequeueStaleJobs :execrows
 UPDATE ingest_jobs SET status = 'queued', updated_at = now()
 WHERE status = 'running' AND updated_at < $1::timestamptz
@@ -354,6 +411,21 @@ WHERE status = 'running' AND updated_at < $1::timestamptz
 // Jobs left running by a crashed worker go back to the queue.
 func (q *Queries) RequeueStaleJobs(ctx context.Context, before time.Time) (int64, error) {
 	result, err := q.db.Exec(ctx, requeueStaleJobs, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const retryFailedJobs = `-- name: RetryFailedJobs :execrows
+UPDATE ingest_jobs SET status = 'queued', attempts = 0, last_error = NULL, run_after = now(), updated_at = now()
+WHERE status = 'failed' AND ($1::bigint[] IS NULL OR id = ANY($1::bigint[]))
+`
+
+// Puts failed jobs (all when ids is NULL) back into the queue with a fresh
+// attempt budget.
+func (q *Queries) RetryFailedJobs(ctx context.Context, ids []int64) (int64, error) {
+	result, err := q.db.Exec(ctx, retryFailedJobs, ids)
 	if err != nil {
 		return 0, err
 	}
