@@ -159,6 +159,14 @@ func TestRememberValidationAndDuplicates(t *testing.T) {
 	if v.Node.Version != 2 || v.Node.Title != "Use goose (embedded SQL)" || v.Project == nil || *v.Project != "be" {
 		t.Fatalf("after update_of: %+v", v.Node)
 	}
+	// update_of with a link that cannot be stored leaves the node unchanged.
+	if _, err := w.svc.Remember(ctx, service.WriteInput{Kind: "decision", Title: "Use goose v3", UpdateOf: id.String(),
+		Links: []service.LinkInput{{Type: "relates_to", ToID: uuid.NewString()}}}, service.ActorUser); err == nil {
+		t.Fatal("update_of with a dangling link must fail")
+	}
+	if v, _ := w.svc.Get(ctx, id, false, true); v.Node.Version != 2 || v.Node.Title != "Use goose (embedded SQL)" {
+		t.Fatalf("failed update_of changed the node: v%d %q", v.Node.Version, v.Node.Title)
+	}
 }
 
 func TestRememberCreatedByAndComponentScope(t *testing.T) {
