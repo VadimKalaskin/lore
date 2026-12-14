@@ -2,6 +2,7 @@
   "is_error": false,
   "structured": {
     "component": null,
+    "markdown": "# Lore context: mobile\nProject `mobile` (id: <id-5>) — stack: dart, flutter; default branch: master.\n\n## My commitments\n- [OVERDUE] Alice — Send the Q3 report — <date> _(id: <id-1>)_\n",
     "max_tokens": 4000,
     "project": "mobile",
     "tokens": 83,

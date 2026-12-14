@@ -1,0 +1,12 @@
+{
+  "body": {
+    "authors": [],
+    "commits": 0,
+    "component": null,
+    "days": 30,
+    "project": "be",
+    "since": "<date>",
+    "truncated": false
+  },
+  "status": 200
+}

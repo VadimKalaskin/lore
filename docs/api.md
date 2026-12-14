@@ -174,8 +174,9 @@ writes from a JSON body. Outputs are the MCP structured content, with the REST a
 
 Query: `project` (required), `task?`, `paths?[]`, `max_tokens?` (default 4000).
 
-Response `200` — `service.ContextResult` (MCP structured content **plus** the markdown, which MCP sends as
-text content):
+Response `200` — `service.ContextResult`, the same object as the MCP structured content. MCP also sends the
+markdown as text content; since 0.3.0 (ADR-0010) the structured content carries it too, because some clients
+show the model only one of the two:
 
 ```json
 {
@@ -414,6 +415,41 @@ with the daemon's local date, never stored. The REST response is the Promises bo
 list. Marking done / reopening is `PATCH /api/v1/nodes/{id}` with `{"patch": {"attrs": {"commitment_status":
 "done"}}, "reason": "…", "expected_version": n}`; the service stamps `done_at` on `done` and clears it on
 `open`.
+
+### 2.11 `GET /api/v1/activity` — `lore_activity` _(ADR-0010)_
+
+Who committed what and where, from `commit` nodes (merge commits excluded). Query = MCP input:
+
+| Field | Values | Default |
+|-------|--------|---------|
+| `project` | slug or path; a path inside a component narrows to that component; unknown path → empty digest | all projects |
+| `path` | file or directory, absolute or project-relative; only commits touching it (needs `project`) | — |
+| `days` | 1–90 | 7 |
+| `author` | case-insensitive substring of the author name | — |
+| `recent` | latest commits listed per author, 0–20 | 3 |
+
+Response — authors sorted by commit count; author names are merged case- and whitespace-insensitively; at
+most 3000 commits are read (`truncated: true` beyond that):
+
+```json
+{
+  "project": "be", "component": null, "path": "", "days": 7, "since": "2026-12-06", "commits": 3,
+  "truncated": false,
+  "authors": [
+    {
+      "author": "Alice", "commits": 2, "last_at": "…",
+      "areas": [{"area": "src/bridge", "commits": 1}, {"area": "app/Http", "commits": 1}],
+      "tickets": ["ACME-7"], "branches": ["main"],
+      "recent": [{"id": "…", "hash": "3f2a…", "subject": "ACME-7 add invoice cursor", "at": "…", "branch": "main"}]
+    }
+  ]
+}
+```
+
+`areas` is the commit's component, otherwise the top-level directory of each file (two levels under `src/`,
+`services/`, `apps/`, `packages/`, `cmd/`, `internal/`, `lib/`, `app/`, `modules/`, `pkg/`). With no `project`,
+every author also gets `projects` and every recent commit its `project`. Errors: `days`/`recent` out of range
+and `path` without a project are `400 invalid_input`.
 
 ---
 

@@ -44,7 +44,7 @@ the schema (new column) and the MCP contract (new inputs and an output field), h
 7. **Budget**: the bundle collects more candidates than before (decisions 30, plans 30, changes 30; was
    5/10/10) and lets the budget decide. Over budget: demote L1 → L0 in trim order (changes, plans, decisions,
    should, must), then drop in the existing order (changes, plans, decisions, should); must-conventions are
-   still never dropped. `detail=l1` keeps the old behaviour of trimming whole items.
+   still never dropped. _(Amended by ADR-0010: must-rules beyond a ranked minimum of five may be cut, and the bundle says so.)_ `detail=l1` keeps the old behaviour of trimming whole items.
 
 ## Alternatives
 

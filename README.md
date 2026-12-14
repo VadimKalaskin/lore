@@ -51,6 +51,7 @@ the agent uses MCP tools:
 | `lore_remember` / `lore_propose` | Store knowledge as active / as a draft for review |
 | `lore_update` / `lore_supersede` | Patch a node / replace it with a reason |
 | `lore_commitments` | Who promised what to whom, overdue first |
+| `lore_activity` | Who on the team committed what, where and for which ticket in the last days |
 
 Works with Claude Code out of the box (`lore install claude`). Cursor, Codex and any other MCP client can use
 the same endpoint `http://127.0.0.1:7777/mcp` (see [docs/clients.md](docs/clients.md)).

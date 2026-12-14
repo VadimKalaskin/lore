@@ -4,6 +4,198 @@
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
+      "title": "Team activity"
+    },
+    "description": "Who on the team committed what and where lately, from the git history of registered repositories: commits grouped by author with the areas (components or top-level directories) they touched, ticket keys, branches and their latest commits. Use it before changing an area to see who else works there and what changed, or to answer \"who did X\" and \"what happened in this project this week\". project = slug or your cwd (a cwd inside a component narrows to it); path narrows to a file or directory.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "description": "part of an author name (case-insensitive)",
+          "type": "string"
+        },
+        "days": {
+          "description": "window in days, 1 to 90 (default 7)",
+          "type": "integer"
+        },
+        "path": {
+          "description": "file or directory (absolute or project-relative); only commits touching it",
+          "type": "string"
+        },
+        "project": {
+          "description": "project slug or your cwd; omit for every project",
+          "type": "string"
+        },
+        "recent": {
+          "description": "latest commits listed per author, 0 to 20 (default 3)",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "lore_activity",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "authors": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "areas": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "area": {
+                      "type": "string"
+                    },
+                    "commits": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "area",
+                    "commits"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "author": {
+                "type": "string"
+              },
+              "branches": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "commits": {
+                "type": "integer"
+              },
+              "last_at": {
+                "type": "string"
+              },
+              "projects": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "recent": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hash",
+                    "subject",
+                    "at"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "tickets": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "author",
+              "commits",
+              "last_at",
+              "areas",
+              "recent"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "commits": {
+          "type": "integer"
+        },
+        "component": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "days": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "project": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "since": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "component",
+        "days",
+        "since",
+        "commits",
+        "authors",
+        "truncated"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
       "title": "Commitments"
     },
     "description": "The user's commitments (promises): what they promised to whom (direction i_owe) and what others promised them (owed_to_me), with due dates. Use it to answer \"what did I promise and to whom\". Defaults to open commitments, overdue first. Mark one done with lore_update attrs {commitment_status: done}.",
@@ -192,6 +384,9 @@
             "string"
           ]
         },
+        "markdown": {
+          "type": "string"
+        },
         "max_tokens": {
           "type": "integer"
         },
@@ -213,7 +408,8 @@
         "component",
         "tokens",
         "max_tokens",
-        "truncated"
+        "truncated",
+        "markdown"
       ],
       "type": "object"
     }

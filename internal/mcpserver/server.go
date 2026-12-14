@@ -68,6 +68,11 @@ func New(svc *service.Service, version string) *mcp.Server {
 		Annotations: readOnly("Commitments"),
 	}, h.commitments)
 	addTool(s, &mcp.Tool{
+		Name:        "lore_activity",
+		Description: "Who on the team committed what and where lately, from the git history of registered repositories: commits grouped by author with the areas (components or top-level directories) they touched, ticket keys, branches and their latest commits. Use it before changing an area to see who else works there and what changed, or to answer \"who did X\" and \"what happened in this project this week\". project = slug or your cwd (a cwd inside a component narrows to it); path narrows to a file or directory.",
+		Annotations: readOnly("Team activity"),
+	}, h.activity)
+	addTool(s, &mcp.Tool{
 		Name:        "lore_update",
 		Description: "Patch a node (title, summary, body, tags, attrs merged by key with null deleting a key, status active|archived) and record a new version with a reason. To replace a decision or rule that is no longer true, use lore_supersede instead.",
 		Annotations: &mcp.ToolAnnotations{Title: "Update", DestructiveHint: new(false), OpenWorldHint: new(false)},
@@ -147,6 +152,15 @@ type CommitmentsIn struct {
 	Limit        int    `json:"limit,omitempty" jsonschema:"max items (default 50, max 500)"`
 }
 
+// ActivityIn is the lore_activity input.
+type ActivityIn struct {
+	Project string `json:"project,omitempty" jsonschema:"project slug or your cwd; omit for every project"`
+	Path    string `json:"path,omitempty" jsonschema:"file or directory (absolute or project-relative); only commits touching it"`
+	Days    int    `json:"days,omitempty" jsonschema:"window in days, 1 to 90 (default 7)"`
+	Author  string `json:"author,omitempty" jsonschema:"part of an author name (case-insensitive)"`
+	Recent  int    `json:"recent,omitempty" jsonschema:"latest commits listed per author, 0 to 20 (default 3)"`
+}
+
 // LinkIn is an outgoing edge of a write.
 type LinkIn struct {
 	Type string `json:"type" jsonschema:"relates_to, depends_on, implements, affects, derived_from or contradicts"`
@@ -209,14 +223,16 @@ type SupersedeIn struct {
 
 // ---- outputs ----
 
-// ContextOut is the structured part of lore_context; the bundle itself is
-// the markdown text content.
+// ContextOut is the structured part of lore_context. It repeats the bundle
+// in markdown: clients that prefer structured content over text content
+// (Claude Code does) would otherwise show the agent only the metadata.
 type ContextOut struct {
 	Project   *string `json:"project"`
 	Component *string `json:"component"`
 	Tokens    int     `json:"tokens"`
 	MaxTokens int     `json:"max_tokens"`
 	Truncated bool    `json:"truncated"`
+	Markdown  string  `json:"markdown"`
 }
 
 // UpdateOut is the lore_update output.
@@ -240,9 +256,10 @@ func (h *handlers) context(ctx context.Context, _ *mcp.CallToolRequest, in Conte
 	if err != nil {
 		return nil, ContextOut{}, err
 	}
-	// The markdown bundle is the text content agents read; structured
-	// content carries only metadata so the bundle is not sent twice.
-	out := ContextOut{Project: res.Project, Component: res.Component, Tokens: res.Tokens, MaxTokens: res.MaxTokens, Truncated: res.Truncated}
+	// The bundle goes both into text content and into structured content:
+	// clients read one or the other, never reliably both.
+	out := ContextOut{Project: res.Project, Component: res.Component, Tokens: res.Tokens, MaxTokens: res.MaxTokens,
+		Truncated: res.Truncated, Markdown: res.Markdown}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: res.Markdown}}}, out, nil
 }
 
@@ -303,6 +320,13 @@ func (h *handlers) commitments(ctx context.Context, _ *mcp.CallToolRequest, in C
 	res, err := h.svc.Commitments(ctx, service.CommitmentsInput{
 		Status: in.Status, Direction: in.Direction, DueBefore: in.DueBefore, Counterparty: in.Counterparty,
 		Project: in.Project, Limit: in.Limit,
+	})
+	return nil, res, err
+}
+
+func (h *handlers) activity(ctx context.Context, _ *mcp.CallToolRequest, in ActivityIn) (*mcp.CallToolResult, service.ActivityResult, error) {
+	res, err := h.svc.Activity(ctx, service.ActivityInput{
+		Project: in.Project, Path: in.Path, Days: in.Days, Author: in.Author, Recent: in.Recent,
 	})
 	return nil, res, err
 }

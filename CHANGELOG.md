@@ -7,6 +7,28 @@ always listed under **Breaking**).
 
 ## [Unreleased]
 
+### Added
+
+- **Team activity** ([ADR-0010](docs/adr/0010-binding-budget-and-team-activity.md)): the new MCP tool
+  `lore_activity` (REST `GET /api/v1/activity`) answers "who committed what, where and for which ticket" from
+  the git history lore already imports: commits grouped by author with areas (components or top-level
+  directories), ticket keys, branches and the latest commits, for a project, a component, a file or an author.
+  `lore_context` and the SessionStart hook get a short "Team activity (7 days, from commits)" section, the
+  first one cut when the budget is short.
+
+### Fixed
+
+- `lore_context` now puts the markdown bundle into the structured content as well (`markdown` field). Claude
+  Code shows the model the structured content of a tool with an output schema, so agents saw only
+  `{project, tokens, truncated}` and none of the conventions or decisions.
+- The context bundle and the SessionStart hook respect their token budget on projects with hundreds of
+  must-conventions (it was exceeded 5–14×: 1,500 tokens asked, up to 20,000 injected). Rules may take at most
+  60% of the budget while other sections have items; must-rules are ranked (rules for the edited path, rules
+  stated by a person or an agent before extracted ones, the component before the project before global,
+  security / review / deploy before style) and only the five most important are never cut. Cut rules are
+  announced with a pointer to `lore_conventions`. Budget trimming works in batches, which also makes
+  `lore_context` on large projects several times faster.
+
 ## [0.2.1]
 
 ### Added

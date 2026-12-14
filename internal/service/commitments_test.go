@@ -198,24 +198,26 @@ func TestContextCommitmentRemindersBudget(t *testing.T) {
 	if !strings.Contains(full.Markdown, "Send the Q3 report") || !strings.Contains(full.Markdown, "Prefer small pull requests") {
 		t.Fatalf("full bundle:\n%s", full.Markdown)
 	}
-	// Squeeze the budget: the reminder goes before should-rules, must-rules stay.
+	// Squeeze the budget: rules above their share of the budget go first
+	// (should before must, ADR-0010), then the reminder; must-rules stay.
 	var trimmed service.ContextResult
 	for budget := full.Tokens - 1; budget > 0; budget-- {
 		trimmed, _ = w.svc.Context(ctx, service.ContextInput{Project: "be", MaxTokens: budget})
 		if !strings.Contains(trimmed.Markdown, "Alice — Send") {
 			break
 		}
-		if !strings.Contains(trimmed.Markdown, "Prefer small pull requests") {
-			t.Fatalf("should-rule dropped before the reminder (budget %d):\n%s", budget, trimmed.Markdown)
+		if strings.Count(trimmed.Markdown, "Must rule number") != 6 {
+			t.Fatalf("must-rule dropped before the reminder (budget %d):\n%s", budget, trimmed.Markdown)
 		}
 	}
 	if !trimmed.Truncated || !strings.Contains(trimmed.Markdown, "## My commitments\n- … 1 more omitted") ||
-		strings.Count(trimmed.Markdown, "Must rule number") != 6 {
+		strings.Count(trimmed.Markdown, "Must rule number") != 6 || strings.Contains(trimmed.Markdown, "Prefer small pull requests") {
 		t.Fatalf("trimmed bundle:\n%s", trimmed.Markdown)
 	}
+	// With nothing else left, a few must-rules are never cut.
 	tiny, _ := w.svc.Context(ctx, service.ContextInput{Project: "be", MaxTokens: 50})
-	if strings.Count(tiny.Markdown, "Must rule number") != 6 || strings.Contains(tiny.Markdown, "Alice") {
-		t.Fatalf("must rules are never dropped:\n%s", tiny.Markdown)
+	if strings.Count(tiny.Markdown, "Must rule number") < 5 || strings.Contains(tiny.Markdown, "Alice") {
+		t.Fatalf("must floor:\n%s", tiny.Markdown)
 	}
 }
 

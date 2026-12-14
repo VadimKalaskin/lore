@@ -41,7 +41,7 @@ technical choices that follow.
    `i_owe`, open, overdue or due within 3 days, at most 5 lines, always L0. It is visible regardless of the
    project (commitments are personal), but a project-bound commitment of another project is skipped.
    Budget trimming drops it after changes, plans and decisions and before should-conventions;
-   must-conventions are still never dropped.
+   must-conventions are still never dropped. _(Amended by ADR-0010: must-rules beyond a ranked minimum of five may be cut, and the bundle says so.)_
 7. **Quick capture** goes through existing writes: UI `POST /api/v1/nodes` (active right away, it is manual
    input), CLI `lore plan add` / `lore promise add|done|list` call the same service. "Done" is
    `lore_update` with `attrs.commitment_status = done` (`PATCH /api/v1/nodes/{id}` in REST).
