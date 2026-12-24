@@ -12,7 +12,7 @@ COPY web/ ./
 RUN npm run build
 
 # --- binary (cross-compiled on the build platform, no cgo)
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS go
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS go
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=dev
